@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta corporativa MiKarga -->
+    <color name="azul_oscuro">#1F3864</color>
+    <color name="azul_medio">#2F5597</color>
+    <color name="azul_claro">#D9E2F3</color>
+    <color name="blanco">#FFFFFF</color>
+    <color name="negro">#000000</color>
+    <color name="ic_launcher_background">#1F3864</color>
+</resources>

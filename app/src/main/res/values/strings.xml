@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MiKarga</string>
+    <string name="app_tagline">Logistica de distribucion</string>
+    <string name="home_title">MiKarga</string>
+    <string name="home_subtitle">Esqueleto inicial del proyecto</string>
+    <string name="home_description">Gestion logistica, geolocalizacion y rutas dinamicas para la distribucion de productos lacteos.</string>
+    <string name="home_role_label">Rol activo</string>
+    <string name="home_phase_note">Fase 1: estructura base, sin funcionalidades de negocio.</string>
+    <string name="home_selected_role">Rol seleccionado: %1$s</string>
+</resources>

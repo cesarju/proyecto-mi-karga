@@ -1,0 +1,85 @@
+# ==========================================================
+# MiKarga - .gitignore
+# ==========================================================
+
+# ---------- Android / Gradle ----------
+*.iml
+.gradle/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+local.properties
+android/local.properties
+
+# ---------- IDE ----------
+.idea/
+*.hprof
+.vscode/
+*.swp
+*.swo
+
+# ---------- Firma / keystores ----------
+*.jks
+*.keystore
+keystore.properties
+release/
+signing/
+
+# ---------- Secretos y configuracion local ----------
+.env
+.env.*
+!.env.example
+secrets/
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+serviceAccountKey.json
+*.pem
+*.p12
+
+# ---------- Node / dashboard ----------
+node_modules/
+**/node_modules/
+dist/
+build/
+coverage/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.next/
+out/
+
+# ---------- Supabase ----------
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+backend/supabase/.temp/
+backend/supabase/.env
+.DS_Store
+
+# ---------- Pruebas de carga ----------
+load-tests/results/
+k6-results/
+*.jtl
+
+# ---------- Logs y temporales ----------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+
+# ---------- Cobertura ----------
+jacoco.exec
+**/jacoco/
+coverage-report/

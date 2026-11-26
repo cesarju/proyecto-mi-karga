@@ -1,0 +1,21 @@
+# ==========================================================
+# MiKarga - Plantilla de configuracion local
+# Copia este archivo como "local.properties" y completa los valores.
+# local.properties NUNCA se versiona (ver .gitignore).
+# ==========================================================
+
+# Ruta del SDK de Android (obligatoria para compilar)
+# Windows:
+sdk.dir=C:/Users/TU_USUARIO/AppData/Local/Android/Sdk
+# macOS/Linux:
+# sdk.dir=/Users/TU_USUARIO/Library/Android/sdk
+
+# --- Supabase ---
+# URL del proyecto Supabase (https://<project-ref>.supabase.co)
+SUPABASE_URL=
+# Clave publica anonima (segura para el cliente, protegida por RLS)
+SUPABASE_ANON_KEY=
+
+# --- Google Maps ---
+# Clave restringida para Android (solo se usa en el cliente)
+MAPS_API_KEY=
