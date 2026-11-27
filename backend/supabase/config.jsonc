@@ -465,6 +465,18 @@
     // },
   },
 
+  // Las Edge Functions validan los ID tokens de Firebase por su cuenta, por eso
+  // se desactiva la verificacion de JWT de Supabase en el gateway. La validacion
+  // de rol y estado activo se hace contra public.users dentro de cada funcion.
+  "functions": {
+    "resolve-username": {
+      "verify_jwt": false
+    },
+    "admin-users": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

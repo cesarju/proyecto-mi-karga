@@ -1,7 +1,7 @@
 # Backend Supabase - MiKarga
 
-Backend de MiKarga sobre Supabase: PostgreSQL con RLS, Storage privado y (mas
-adelante) Edge Functions en TypeScript/Deno.
+Backend de MiKarga sobre Supabase: PostgreSQL con RLS, Storage privado y Edge
+Functions en TypeScript/Deno.
 
 ```text
 backend/supabase/
@@ -9,11 +9,14 @@ backend/supabase/
 ├── migrations/    # Migraciones SQL versionadas
 ├── seed.sql       # Datos simulados de desarrollo
 ├── tests/         # Pruebas SQL verificables (RLS y reglas de negocio)
+├── functions/     # Edge Functions (resolve-username, admin-users)
 ├── dev/           # Verificacion local sin Docker
-└── functions/     # Edge Functions (pendiente)
+└── functions/tests/ # Pruebas Deno de las Edge Functions
 ```
 
-## Estado actual (Fase 1 - base de datos)
+## Estado actual
+
+### Fase 1 - base de datos
 
 Implementado:
 
@@ -25,6 +28,20 @@ Implementado:
 - Pruebas SQL de RLS y de reglas de negocio (48 aserciones).
 
 Modelo detallado: [`docs/modelo-datos.md`](../../docs/modelo-datos.md).
+
+### Fase 2 - autenticacion y roles
+
+- `resolve-username`: convierte nombre de usuario en correo (respuesta generica
+  si no existe) para permitir el login sin exponer cuentas.
+- `admin-users`: listar, crear, editar, activar y desactivar usuarios. Valida el
+  ID token de Firebase y exige rol `admin` activo en `public.users`.
+- Las funciones usan la Identity Toolkit Admin REST API con una cuenta de
+  servicio (no el SDK de Node, incompatible con Deno Edge Functions).
+- Pruebas Deno con dependencias inyectadas (20 casos).
+
+Detalle de contratos, secretos, configuracion de Firebase/Supabase y prueba
+manual: [`docs/autenticacion-roles.md`](../../docs/autenticacion-roles.md).
+
 
 ## Migraciones
 
@@ -57,6 +74,32 @@ supabase stop
 
 Si se cambia una migracion ya aplicada, crear una nueva migracion correctiva en
 lugar de editar la existente.
+
+### Edge Functions
+
+Requiere Deno 2. Los secretos y la configuracion de Firebase/Supabase se
+describen en [`docs/autenticacion-roles.md`](../../docs/autenticacion-roles.md).
+
+```bash
+cd backend/supabase/functions
+deno test
+deno check resolve-username/index.ts admin-users/index.ts
+deno fmt --check
+deno lint
+
+# Despliegue (config.jsonc ya fija verify_jwt = false)
+supabase functions deploy resolve-username --no-verify-jwt
+supabase functions deploy admin-users --no-verify-jwt
+```
+
+| Funcion | Autenticacion | Descripcion |
+| --- | --- | --- |
+| `resolve-username` | publica | Nombre de usuario -> correo (404 generico) |
+| `admin-users` | Firebase ID token + rol `admin` activo | Listar, crear, editar y activar/desactivar usuarios |
+
+`admin-users` escribe en `audit_log`, crea la cuenta de Firebase antes de la fila
+en `users` y revierte si alguna parte falla. Un admin no puede desactivarse a si
+mismo.
 
 ### Verificacion sin Docker
 
