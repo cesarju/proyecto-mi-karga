@@ -1,0 +1,71 @@
+package bo.umsa.mikarga.domain
+
+import bo.umsa.mikarga.domain.model.PermisosRol
+import bo.umsa.mikarga.domain.model.Rol
+import bo.umsa.mikarga.domain.model.SeccionMenu
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PermisosRolTest {
+    @Test
+    fun `solo el admin puede gestionar usuarios`() {
+        assertTrue(PermisosRol.puedeGestionarUsuarios(Rol.ADMIN))
+        assertFalse(PermisosRol.puedeGestionarUsuarios(Rol.LOGISTICS))
+        assertFalse(PermisosRol.puedeGestionarUsuarios(Rol.DRIVER))
+        assertFalse(PermisosRol.puedeGestionarUsuarios(Rol.STORE))
+    }
+
+    @Test
+    fun `solo el admin ve la seccion de usuarios`() {
+        assertTrue(PermisosRol.secciones(Rol.ADMIN).contains(SeccionMenu.USUARIOS))
+        assertFalse(PermisosRol.secciones(Rol.LOGISTICS).contains(SeccionMenu.USUARIOS))
+        assertFalse(PermisosRol.secciones(Rol.DRIVER).contains(SeccionMenu.USUARIOS))
+        assertFalse(PermisosRol.secciones(Rol.STORE).contains(SeccionMenu.USUARIOS))
+    }
+
+    @Test
+    fun `logistics ve la operacion logistica pero no secciones de conductor`() {
+        val secciones = PermisosRol.secciones(Rol.LOGISTICS)
+
+        assertTrue(secciones.containsAll(listOf(SeccionMenu.PEDIDOS, SeccionMenu.CARGAS, SeccionMenu.RUTAS)))
+        assertFalse(secciones.contains(SeccionMenu.MI_CARGA))
+        assertFalse(secciones.contains(SeccionMenu.MI_RUTA))
+    }
+
+    @Test
+    fun `driver ve solo su operacion`() {
+        val secciones = PermisosRol.secciones(Rol.DRIVER)
+
+        assertEquals(
+            listOf(
+                SeccionMenu.INICIO,
+                SeccionMenu.MI_CARGA,
+                SeccionMenu.MI_RUTA,
+                SeccionMenu.PARADAS,
+                SeccionMenu.MIS_PEDIDOS,
+                SeccionMenu.ENTREGAS,
+                SeccionMenu.INCIDENCIAS,
+            ),
+            secciones,
+        )
+    }
+
+    @Test
+    fun `store ve solo inicio, pedidos y entregas propias`() {
+        assertEquals(
+            listOf(SeccionMenu.INICIO, SeccionMenu.MIS_PEDIDOS, SeccionMenu.MIS_ENTREGAS),
+            PermisosRol.secciones(Rol.STORE),
+        )
+    }
+
+    @Test
+    fun `todas las secciones son unicas y empiezan por inicio`() {
+        Rol.entries.forEach { rol ->
+            val secciones = PermisosRol.secciones(rol)
+            assertEquals(secciones.distinct(), secciones)
+            assertEquals(SeccionMenu.INICIO, secciones.first())
+        }
+    }
+}

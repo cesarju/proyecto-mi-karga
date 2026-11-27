@@ -16,4 +16,13 @@ object AppConstants {
 
     /** URL de respaldo cuando no hay SUPABASE_URL configurada en local.properties. */
     const val FALLBACK_BASE_URL = "https://example.supabase.co/"
+
+    /** Base de Firebase Auth (Identity Toolkit). */
+    const val FIREBASE_IDENTITY_BASE_URL = "https://identitytoolkit.googleapis.com/"
+
+    /** Endpoint de refresco de tokens de Firebase. */
+    const val FIREBASE_TOKEN_BASE_URL = "https://securetoken.googleapis.com/v1/token"
+
+    /** Columnas del perfil que se leen de Supabase. */
+    const val PERFIL_SELECT = "id,name,username,email,role,store_id,active"
 }

@@ -3,8 +3,10 @@
 Aplicacion Android de gestion logistica, geolocalizacion y rutas dinamicas para la
 distribucion de productos lacteos. Caso de estudio: **PIL Andina S.A.**, La Paz y El Alto, Bolivia.
 
-> **Estado: Fase 1 - esqueleto del proyecto.** No hay funcionalidades de negocio implementadas.
-> Este repositorio contiene la estructura base, la configuracion de calidad y el pipeline de CI.
+> **Estado: Fase 2 - autenticacion y control de acceso por roles.**
+> Login con correo o nombre de usuario, recuperacion de contrasena, sesion segura,
+> navegacion por rol y gestion de usuarios por el administrador. Las secciones de
+> negocio siguen siendo placeholders.
 
 ## Stack
 
@@ -42,6 +44,8 @@ distribucion de productos lacteos. Caso de estudio: **PIL Andina S.A.**, La Paz 
 1. Copia `local.properties.example` a `local.properties`.
 2. Completa `sdk.dir` con la ruta de tu SDK.
 3. Completa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `MAPS_API_KEY` cuando esten disponibles.
+4. Para autenticacion, completa las claves de Firebase (`FIREBASE_API_KEY`,
+   `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`).
    Las claves se inyectan en `BuildConfig` y en el manifiesto; **nunca** se versionan.
 
 ```properties
@@ -49,6 +53,10 @@ sdk.dir=C:/Users/TU_USUARIO/AppData/Local/Android/Sdk
 SUPABASE_URL=
 SUPABASE_ANON_KEY=
 MAPS_API_KEY=
+FIREBASE_API_KEY=
+FIREBASE_PROJECT_ID=
+FIREBASE_APP_ID=
+FIREBASE_SENDER_ID=
 ```
 
 ## Comandos
@@ -75,11 +83,13 @@ Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para el detalle del flujo y las conv
 
 - [AGENTS.md](AGENTS.md): contexto permanente, reglas de negocio y normas tecnicas.
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): capas y decisiones de la fase 1.
+- [docs/autenticacion-roles.md](docs/autenticacion-roles.md): autenticacion, roles,
+  Edge Functions y prueba manual de la fase 2.
 - [backend/supabase/README.md](backend/supabase/README.md): estructura del backend.
 - [dashboard/README.md](dashboard/README.md): estado del dashboard.
 - [load-tests/README.md](load-tests/README.md): plan de pruebas de carga.
 
 ## Proximas fases
 
-Autenticacion y roles, pedidos, cargas y capacidad, rutas con Vecino Mas Cercano,
-seguimiento GPS, entregas con evidencia, incidencias, reportes y dashboard.
+Pedidos, cargas y capacidad, rutas con Vecino Mas Cercano, seguimiento GPS,
+entregas con evidencia, incidencias, reportes y dashboard.

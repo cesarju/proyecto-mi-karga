@@ -2,10 +2,76 @@
 <resources>
     <string name="app_name">MiKarga</string>
     <string name="app_tagline">Logistica de distribucion</string>
-    <string name="home_title">MiKarga</string>
-    <string name="home_subtitle">Esqueleto inicial del proyecto</string>
-    <string name="home_description">Gestion logistica, geolocalizacion y rutas dinamicas para la distribucion de productos lacteos.</string>
-    <string name="home_role_label">Rol activo</string>
-    <string name="home_phase_note">Fase 1: estructura base, sin funcionalidades de negocio.</string>
-    <string name="home_selected_role">Rol seleccionado: %1$s</string>
+
+    <!-- Login -->
+    <string name="login_title">Inicia sesion</string>
+    <string name="login_subtitle">Accede con tu correo o nombre de usuario.</string>
+    <string name="login_identifier_label">Correo o nombre de usuario</string>
+    <string name="login_password_label">Contrasena</string>
+    <string name="login_button">Ingresar</string>
+    <string name="login_loading">Ingresando...</string>
+    <string name="login_forgot">Olvidaste tu contrasena?</string>
+    <string name="login_show_password">Mostrar contrasena</string>
+    <string name="login_hide_password">Ocultar contrasena</string>
+
+    <!-- Recuperacion -->
+    <string name="forgot_title">Recuperar contrasena</string>
+    <string name="forgot_subtitle">Te enviaremos un enlace de recuperacion al correo registrado.</string>
+    <string name="forgot_email_label">Correo electronico</string>
+    <string name="forgot_button">Enviar enlace</string>
+    <string name="forgot_sending">Enviando...</string>
+    <string name="forgot_success">Si el correo esta registrado, recibiras un enlace de recuperacion.</string>
+    <string name="forgot_back">Volver al inicio de sesion</string>
+
+    <!-- Navegacion y panel -->
+    <string name="splash_loading">Cargando MiKarga...</string>
+    <string name="menu_open">Abrir menu</string>
+    <string name="menu_logout">Cerrar sesion</string>
+    <string name="home_welcome">Hola, %1$s</string>
+    <string name="home_role">Rol: %1$s</string>
+    <string name="home_hint">Selecciona una seccion del menu. Solo veras las opciones permitidas para tu rol.</string>
+    <string name="section_placeholder">Esta seccion estara disponible en una proxima fase.</string>
+    <string name="back">Volver</string>
+
+    <!-- Administracion de usuarios -->
+    <string name="admin_users_title">Usuarios</string>
+    <string name="admin_users_new">Nuevo usuario</string>
+    <string name="admin_users_edit">Editar usuario</string>
+    <string name="admin_users_empty">No hay usuarios registrados.</string>
+    <string name="admin_users_active">Activo</string>
+    <string name="admin_users_inactive">Inactivo</string>
+    <string name="admin_users_save">Guardar</string>
+    <string name="admin_users_saving">Guardando...</string>
+    <string name="admin_users_cancel">Cancelar</string>
+    <string name="admin_users_name">Nombre completo</string>
+    <string name="admin_users_username">Nombre de usuario</string>
+    <string name="admin_users_email">Correo electronico</string>
+    <string name="admin_users_password">Contrasena inicial</string>
+    <string name="admin_users_password_hint">Minimo 8 caracteres</string>
+    <string name="admin_users_role">Rol</string>
+    <string name="admin_users_store">Tienda</string>
+    <string name="admin_users_select_store">Selecciona una tienda</string>
+    <string name="admin_users_load_error">No se pudieron cargar los usuarios.</string>
+    <string name="admin_users_retry">Reintentar</string>
+    <string name="admin_users_created">Usuario creado.</string>
+    <string name="admin_users_updated">Usuario actualizado.</string>
+    <string name="admin_users_status_changed">Estado actualizado.</string>
+    <string name="admin_users_refresh">Actualizar</string>
+    <string name="close">Cerrar</string>
+
+    <!-- Roles -->
+    <string name="role_admin">Administrador</string>
+    <string name="role_logistics">Logistica</string>
+    <string name="role_driver">Conductor</string>
+    <string name="role_store">Tienda</string>
+
+    <!-- Paneles por rol -->
+    <string name="panel_admin">Panel de administracion</string>
+    <string name="panel_admin_desc">Gestiona usuarios, catalogo y toda la operacion logistica.</string>
+    <string name="panel_logistics">Panel de logistica</string>
+    <string name="panel_logistics_desc">Aprueba pedidos, asigna cargas y supervisa las rutas.</string>
+    <string name="panel_driver">Mi jornada</string>
+    <string name="panel_driver_desc">Consulta tu carga, tu ruta y registra entregas e incidencias.</string>
+    <string name="panel_store">Mi tienda</string>
+    <string name="panel_store_desc">Revisa tus pedidos y confirma la recepcion de la mercaderia.</string>
 </resources>

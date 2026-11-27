@@ -31,6 +31,10 @@ fun claveLocal(nombre: String): String = localProperties.getProperty(nombre, "")
 val supabaseUrl: String = claveLocal("SUPABASE_URL")
 val supabaseAnonKey: String = claveLocal("SUPABASE_ANON_KEY")
 val mapsApiKey: String = claveLocal("MAPS_API_KEY")
+val firebaseApiKey: String = claveLocal("FIREBASE_API_KEY")
+val firebaseProjectId: String = claveLocal("FIREBASE_PROJECT_ID")
+val firebaseAppId: String = claveLocal("FIREBASE_APP_ID")
+val firebaseSenderId: String = claveLocal("FIREBASE_SENDER_ID")
 
 android {
     namespace = "bo.umsa.mikarga"
@@ -52,6 +56,10 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseAppId\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"$firebaseSenderId\"")
         buildConfigField("String", "ENVIRONMENT", "\"development\"")
 
         // Clave de Google Maps para el manifiesto (placeholder).
@@ -206,6 +214,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
@@ -218,6 +227,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.androidx.security.crypto)
 
     // WorkManager
     implementation(libs.work.runtime.ktx)
@@ -238,6 +248,9 @@ dependencies {
     // Pruebas
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

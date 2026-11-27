@@ -19,3 +19,11 @@ SUPABASE_ANON_KEY=
 # --- Google Maps ---
 # Clave restringida para Android (solo se usa en el cliente)
 MAPS_API_KEY=
+
+# --- Firebase Auth ---
+# Valores del proyecto Firebase (Configuracion del proyecto > Tus apps > Android).
+# Se usan con la API REST de Firebase Auth; no requieren google-services.json.
+FIREBASE_API_KEY=
+FIREBASE_PROJECT_ID=
+FIREBASE_APP_ID=
+FIREBASE_SENDER_ID=
