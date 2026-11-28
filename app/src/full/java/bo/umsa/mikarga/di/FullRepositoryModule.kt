@@ -1,20 +1,20 @@
 package bo.umsa.mikarga.di
 
-import bo.umsa.mikarga.data.fake.FakeCargaRepository
 import bo.umsa.mikarga.data.fake.FakeEntregaRepository
-import bo.umsa.mikarga.data.fake.FakeEstablecimientoRepository
 import bo.umsa.mikarga.data.fake.FakeIncidenciaRepository
 import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
-import bo.umsa.mikarga.data.fake.FakePedidoRepository
-import bo.umsa.mikarga.data.fake.FakeProductoRepository
 import bo.umsa.mikarga.data.fake.FakeRutaRepository
 import bo.umsa.mikarga.data.fake.FakeSimulacionRepository
-import bo.umsa.mikarga.data.fake.FakeVehiculoRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.data.fake.NotificacionLocalService
 import bo.umsa.mikarga.data.repository.AuthRepositoryImpl
+import bo.umsa.mikarga.data.repository.CargaRepositoryImpl
+import bo.umsa.mikarga.data.repository.EstablecimientoRepositoryImpl
+import bo.umsa.mikarga.data.repository.PedidoRepositoryImpl
+import bo.umsa.mikarga.data.repository.ProductoRepositoryImpl
 import bo.umsa.mikarga.data.repository.UserRepositoryImpl
+import bo.umsa.mikarga.data.repository.VehiculoRepositoryImpl
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
 import bo.umsa.mikarga.domain.repository.EntregaRepository
@@ -43,9 +43,9 @@ import javax.inject.Singleton
 /**
  * Enlaces del flavor full.
  *
- * Auth y administracion de usuarios usan los repositorios remotos (Firebase +
- * Supabase). El resto del dominio mantiene las implementaciones simuladas del
- * prototipo porque B1 no cambia la UI ni incorpora aun los endpoints de negocio.
+ * Auth, usuarios, catalogos, pedidos y cargas usan repositorios remotos contra
+ * Supabase. El resto del dominio mantiene las implementaciones simuladas del
+ * prototipo (rutas, entregas, incidencias, notificaciones y simulacion).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -60,23 +60,23 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun enlazarProductoRepository(impl: FakeProductoRepository): ProductoRepository
+    abstract fun enlazarProductoRepository(impl: ProductoRepositoryImpl): ProductoRepository
 
     @Binds
     @Singleton
-    abstract fun enlazarEstablecimientoRepository(impl: FakeEstablecimientoRepository): EstablecimientoRepository
+    abstract fun enlazarEstablecimientoRepository(impl: EstablecimientoRepositoryImpl): EstablecimientoRepository
 
     @Binds
     @Singleton
-    abstract fun enlazarVehiculoRepository(impl: FakeVehiculoRepository): VehiculoRepository
+    abstract fun enlazarVehiculoRepository(impl: VehiculoRepositoryImpl): VehiculoRepository
 
     @Binds
     @Singleton
-    abstract fun enlazarPedidoRepository(impl: FakePedidoRepository): PedidoRepository
+    abstract fun enlazarPedidoRepository(impl: PedidoRepositoryImpl): PedidoRepository
 
     @Binds
     @Singleton
-    abstract fun enlazarCargaRepository(impl: FakeCargaRepository): CargaRepository
+    abstract fun enlazarCargaRepository(impl: CargaRepositoryImpl): CargaRepository
 
     @Binds
     @Singleton
