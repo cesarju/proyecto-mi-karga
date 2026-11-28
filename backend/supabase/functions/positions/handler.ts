@@ -31,10 +31,16 @@ export interface PositionRecord {
     duplicate: boolean;
 }
 
+export interface ResolvedRouteOwner {
+    routeId: string;
+    owner: string | null;
+}
+
 export interface PositionsDeps {
     verifyToken: TokenVerifier;
     lookupAccount: AccountLookup;
-    findRouteOwner: (routeId: string) => Promise<string | null>;
+    /** Acepta UUID o external_id de ruta/carga y devuelve el UUID canonico. */
+    findRouteOwner: (identificador: string) => Promise<ResolvedRouteOwner | null>;
     insertPosition: (posicion: PositionInput, driverId: string) => Promise<PositionRecord>;
 }
 
@@ -58,8 +64,8 @@ function parsePosition(value: unknown): Parsed<PositionInput> {
     if (clientId === null || !isUuid(clientId)) {
         return { ok: false, message: "client_id debe ser un UUID." };
     }
-    if (routeId === null || !isUuid(routeId)) {
-        return { ok: false, message: "route_id debe ser un UUID." };
+    if (routeId === null || routeId.length === 0) {
+        return { ok: false, message: "route_id es obligatorio (UUID o external_id)." };
     }
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
         return { ok: false, message: "lat fuera de rango." };
@@ -133,21 +139,32 @@ export function createPositionsHandler(
             posiciones.push(parseada.value);
         }
 
-        const rutas = new Set(posiciones.map((posicion) => posicion.routeId));
-        for (const routeId of rutas) {
-            const dueno = await deps.findRouteOwner(routeId);
-            if (dueno === null) {
+        const canonica = new Map<string, string>();
+        const identificadores = new Set(posiciones.map((posicion) => posicion.routeId));
+        for (const identificador of identificadores) {
+            const resuelta = await deps.findRouteOwner(identificador);
+            if (resuelta === null) {
                 return errorResponse(404, "route_not_found", "La ruta no existe.");
             }
-            if (dueno !== autorizacion.context.uid) {
+            if (resuelta.owner !== autorizacion.context.uid) {
                 return errorResponse(403, "forbidden", "El conductor no es dueno de la ruta.");
             }
+            canonica.set(identificador, resuelta.routeId);
         }
 
         const resultados: PositionRecord[] = [];
         try {
             for (const posicion of posiciones) {
-                resultados.push(await deps.insertPosition(posicion, autorizacion.context.uid));
+                const routeId = canonica.get(posicion.routeId);
+                if (routeId === undefined) {
+                    throw new Error("Ruta no resuelta.");
+                }
+                resultados.push(
+                    await deps.insertPosition(
+                        { ...posicion, routeId },
+                        autorizacion.context.uid,
+                    ),
+                );
             }
         } catch (error) {
             console.error("positions: error al insertar", error);

@@ -19,7 +19,7 @@ import {
 } from "../_shared/http.ts";
 import { planAlternatives, planPendingOnly, planRoute } from "../_shared/route-planner.ts";
 import type { PlannedStop, PlannerStop } from "../_shared/route-planner.ts";
-import { asTrimmedString, isUuid } from "../_shared/validation.ts";
+import { asTrimmedString } from "../_shared/validation.ts";
 import type { Role } from "../_shared/validation.ts";
 
 export interface RouteData {
@@ -34,8 +34,9 @@ export interface RoutesDeps {
     verifyToken: TokenVerifier;
     lookupAccount: AccountLookup;
     matrix: DistanceMatrix;
-    getRoute: (routeId: string) => Promise<RouteData | null>;
-    isRouteOwner: (routeId: string, uid: string) => Promise<boolean>;
+    /** Acepta UUID o external_id de ruta/carga. */
+    getRoute: (identificador: string) => Promise<RouteData | null>;
+    isRouteOwner: (identificador: string, uid: string) => Promise<boolean>;
     saveRecalculation: (
         routeId: string,
         version: number,
@@ -177,8 +178,12 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
         const routeId = esAlternatives
             ? asTrimmedString(new URL(request.url).searchParams.get("route_id"))
             : asTrimmedString(cuerpo?.["route_id"] ?? cuerpo?.["routeId"]);
-        if (routeId === null || !isUuid(routeId)) {
-            return errorResponse(422, "invalid_route_id", "route_id debe ser un UUID.");
+        if (routeId === null || routeId.length === 0) {
+            return errorResponse(
+                422,
+                "invalid_route_id",
+                "route_id es obligatorio (UUID o external_id).",
+            );
         }
         const rutaGuardada = await deps.getRoute(routeId);
         if (rutaGuardada === null) {

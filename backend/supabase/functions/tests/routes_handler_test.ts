@@ -173,6 +173,20 @@ Deno.test("routes/alternatives: devuelve alternativas con traffic_unavailable", 
     assertEquals(cuerpo.trafficUnavailable, true);
 });
 
+Deno.test("routes/recalculate: acepta external_id de carga del dispositivo", async () => {
+    const handler = createRoutesHandler({
+        ...crearDeps("driver"),
+        getRoute: async (identificador) => identificador === "car-demo-supervision-1" ? RUTA : null,
+    });
+    const response = await handler(
+        post("recalculate", {
+            route_id: "car-demo-supervision-1",
+            position: RUTA.stops[1]!.coordinate,
+        }),
+    );
+    assertEquals(response.status, 200);
+});
+
 Deno.test("routes: un conductor ajeno no puede recalcular", async () => {
     const handler = createRoutesHandler({
         ...crearDeps("driver"),

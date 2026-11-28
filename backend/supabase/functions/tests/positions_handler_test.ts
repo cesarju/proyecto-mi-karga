@@ -19,7 +19,7 @@ function deps(overrides: Partial<PositionsDeps> = {}): PositionsDeps {
     return {
         verifyToken: async (token) => (token === "token-valido" ? { uid: UID, email: null } : null),
         lookupAccount: async () => ({ role: "driver" as const, active: true }),
-        findRouteOwner: async () => UID,
+        findRouteOwner: async () => ({ routeId: ROUTE_ID, owner: UID }),
         insertPosition: async (posicion): Promise<PositionRecord> => ({
             id: "11111111-1111-4111-8111-111111111111",
             clientId: posicion.clientId,
@@ -86,7 +86,7 @@ Deno.test("positions: lote devuelve guardadas y duplicadas", async () => {
 
 Deno.test("positions: rechaza conductor que no es dueno de la ruta", async () => {
     const response = await createPositionsHandler(
-        deps({ findRouteOwner: async () => "otro-conductor" }),
+        deps({ findRouteOwner: async () => ({ routeId: ROUTE_ID, owner: "otro-conductor" }) }),
     )(request(POSICION));
     assertEquals(response.status, 403);
     const cuerpo = await response.json() as { error: { code: string } };
@@ -105,4 +105,29 @@ Deno.test("positions: rechaza client_id que no es UUID", async () => {
 Deno.test("positions: token invalido devuelve 401", async () => {
     const response = await createPositionsHandler(deps())(request(POSICION, "malo"));
     assertEquals(response.status, 401);
+});
+
+Deno.test("positions: external_id de carga se resuelve al UUID de ruta", async () => {
+    let insertado: string | null = null;
+    const handler = createPositionsHandler(
+        deps({
+            findRouteOwner: async (identificador) =>
+                identificador === "car-demo-supervision-1"
+                    ? { routeId: ROUTE_ID, owner: UID }
+                    : null,
+            insertPosition: async (posicion) => {
+                insertado = posicion.routeId;
+                return {
+                    id: "44444444-4444-4444-8444-444444444444",
+                    clientId: posicion.clientId,
+                    duplicate: false,
+                };
+            },
+        }),
+    );
+    const response = await handler(
+        request({ ...POSICION, route_id: "car-demo-supervision-1" }),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(insertado, ROUTE_ID);
 });

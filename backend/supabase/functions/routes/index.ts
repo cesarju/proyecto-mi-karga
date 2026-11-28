@@ -10,6 +10,7 @@ import { FallbackDistanceMatrix, HaversineDistanceMatrix } from "../_shared/dist
 import type { DistanceMatrix } from "../_shared/distance-matrix.ts";
 import type { Coordinate } from "../_shared/geo.ts";
 import { GoogleDistanceMatrix } from "../_shared/google-distance-matrix.ts";
+import { createRouteResolver } from "../_shared/route-resolution.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 import { createRoutesHandler } from "./handler.ts";
 import type { RouteData } from "./handler.ts";
@@ -27,8 +28,14 @@ const matrizBase: DistanceMatrix = new FallbackDistanceMatrix(
     new HaversineDistanceMatrix(25),
 );
 const matriz = new CachedDistanceMatrix(matrizBase, new MemoryDistanceCache());
+const resolverRuta = createRouteResolver(client);
 
-async function getRoute(routeId: string): Promise<RouteData | null> {
+async function getRoute(identificador: string): Promise<RouteData | null> {
+    const resuelta = await resolverRuta(identificador);
+    if (resuelta === null) {
+        return null;
+    }
+    const routeId = resuelta.id;
     const { data: ruta, error: errorRuta } = await client
         .from("routes")
         .select("id, version, status")
@@ -89,31 +96,23 @@ async function getRoute(routeId: string): Promise<RouteData | null> {
     };
 }
 
-async function isRouteOwner(routeId: string, uid: string): Promise<boolean> {
-    const { data: ruta, error } = await client
-        .from("routes")
-        .select("load_id")
-        .eq("id", routeId)
-        .maybeSingle();
-    if (error !== null || ruta === null || typeof ruta.load_id !== "string") {
-        return false;
-    }
-    const { data: carga, error: errorCarga } = await client
-        .from("loads")
-        .select("driver_id")
-        .eq("id", ruta.load_id)
-        .maybeSingle();
-    return errorCarga === null && carga !== null && carga.driver_id === uid;
+async function isRouteOwner(identificador: string, uid: string): Promise<boolean> {
+    const resuelta = await resolverRuta(identificador);
+    return resuelta !== null && resuelta.driverId === uid;
 }
 
 async function saveRecalculation(
-    routeId: string,
+    identificador: string,
     version: number,
     stops: readonly PlannedStop[],
     totalKm: number,
     reason: string,
     calcMs: number,
 ): Promise<void> {
+    const resuelta = await resolverRuta(identificador);
+    if (resuelta === null) {
+        throw new Error("No se pudo resolver la ruta para guardar el recalculo.");
+    }
     const horaSalida = Date.now();
     const paradas = stops.map((parada) => ({
         id: parada.id,
@@ -121,7 +120,7 @@ async function saveRecalculation(
         eta: new Date(horaSalida + parada.etaSeconds * 1_000).toISOString(),
     }));
     const { error } = await client.rpc("b3_apply_recalculation", {
-        p_route_id: routeId,
+        p_route_id: resuelta.id,
         p_expected_version: version - 1,
         p_total_km: totalKm,
         p_stops: paradas,

@@ -5,37 +5,25 @@
 
 import { createAccountLookup } from "../_shared/accounts.ts";
 import { createFirebaseTokenVerifier } from "../_shared/firebase.ts";
+import { createRouteResolver } from "../_shared/route-resolution.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 import { createPositionsHandler } from "./handler.ts";
-import type { PositionInput, PositionRecord } from "./handler.ts";
+import type { PositionInput, PositionRecord, ResolvedRouteOwner } from "./handler.ts";
 
 const client = createServiceClient();
 const verificarToken = createFirebaseTokenVerifier(Deno.env.get("FIREBASE_PROJECT_ID") ?? "");
 const buscarCuenta = createAccountLookup(client);
 
-async function findRouteOwner(routeId: string): Promise<string | null> {
-    const { data: ruta, error: errorRuta } = await client
-        .from("routes")
-        .select("load_id")
-        .eq("id", routeId)
-        .maybeSingle();
-    if (errorRuta !== null || ruta === null) {
+const resolverRuta = createRouteResolver(client);
+
+async function findRouteOwner(
+    identificador: string,
+): Promise<ResolvedRouteOwner | null> {
+    const resuelta = await resolverRuta(identificador);
+    if (resuelta === null) {
         return null;
     }
-    const loadId: unknown = ruta.load_id;
-    if (typeof loadId !== "string") {
-        return null;
-    }
-    const { data: carga, error: errorCarga } = await client
-        .from("loads")
-        .select("driver_id")
-        .eq("id", loadId)
-        .maybeSingle();
-    if (errorCarga !== null || carga === null) {
-        return null;
-    }
-    const driverId: unknown = carga.driver_id;
-    return typeof driverId === "string" ? driverId : null;
+    return { routeId: resuelta.id, owner: resuelta.driverId };
 }
 
 async function insertPosition(
