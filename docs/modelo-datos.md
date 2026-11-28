@@ -171,6 +171,7 @@ Leyenda: **R** = `select`, **C** = `insert`, **U** = `update`, **D** = `delete`,
 | `orders` | R | CRUD | R (pedidos de sus cargas) | R (propios), C (`requested`), U (confirmar recepcion) |
 | `order_items` | R | CRUD | R (de sus pedidos) | R (de sus pedidos), C/U/D (pedido `requested`) |
 | `loads` | R | CRUD | R (propias) | -- |
+| `load_events` | R | R | R (de sus cargas) | -- |
 | `routes` | R | CRUD | R (de sus cargas) | -- |
 | `route_stops` | R | CRUD | R (de sus rutas) | R (sus paradas) |
 | `deliveries` | R | R | R/C/U (sus rutas) | R (de sus pedidos) |
@@ -202,6 +203,7 @@ Convencion de ruta: `<delivery_id>/<archivo>`.
 | `insert` | driver | `foldername(name)[1]` es una entrega de una ruta suya |
 | `select` | driver | misma condicion (su propia evidencia) |
 | `select` | admin, logistics | cualquier objeto del bucket |
+| `select` | store | entregas de sus pedidos |
 
 Las politicas viven en `storage.objects` y usan `current_role()` y
 `current_uid()`.
@@ -210,15 +212,19 @@ Las politicas viven en `storage.objects` y usan `current_role()` y
 
 `backend/supabase/seed.sql` carga datos simulados deterministicos:
 
-- 1 admin, 1 logistica, 3 conductores y 5 usuarios de tienda (10 usuarios).
+- 1 admin, 1 logistica, 3 conductores y 3 usuarios de tienda (8 usuarios).
 - 5 tiendas/supermercados/distribuidores en La Paz y El Alto con coordenadas
   aproximadas reales (Sopocachi, Miraflores, San Pedro, Ciudad Satelite, Rio
   Seco).
-- 8 productos lacteos (leche, yogurt, queso, mantequilla, crema) con `weight_kg`.
+- 8 productos lacteos (leche, yogurt, queso, mantequilla, crema) con `weight_kg`
+  y `price_bs`; la crema esta inactiva como en el prototipo demo.
 - 3 vehiculos con capacidades de 1500, 2500 y 3500 kg.
+- 3 pedidos (`ped-demo-001..003`), 3 cargas activas (`car-demo-supervision-1..3`)
+  y sus 3 rutas con 9 paradas, reproduciendo los datos de supervision del demo.
 
-Los `id` son fijos (`1000...`, `2000...`, `3000...`) para que las pruebas y los
-clientes puedan referenciarlos. Los `uid` de usuarios son simulados
+Los `id` son fijos (`1000...`, `2000...`, `3000...`, `7000...`) para que las
+pruebas y los clientes puedan referenciarlos. Los identificadores legibles del
+prototipo se conservan en `external_id`. Los `uid` de usuarios son simulados
 (`uid_admin_001`, `uid_driver_001`, ...); en produccion los genera Firebase Auth.
 
 ## 10. Pruebas
@@ -230,10 +236,12 @@ aserciones con `assert_true` / `assert_throws` y termina en `rollback`.
 - `01_rls_test.sql`: RLS por rol (admin, anon, logistics, driver, store),
   incluyendo accesos permitidos y denegados.
 - `02_business_rules_test.sql`: rechazo de carga sobrecapacidad (al asignar
-  pedido y al agregar items) y rechazo de dos cargas activas por vehiculo o
-  conductor, mas liberacion al completar.
+  pedido, agregar items, subir el peso del producto o bajar la capacidad del
+  vehiculo), rechazo de dos cargas activas por vehiculo o conductor —incluye
+  `pending` y `prepared`—, transiciones validas de `load_status` e historial.
 
-Salida esperada: 48 lineas `PASS` y ninguna `ASSERT FAILED`.
+Salida esperada: 59 lineas `PASS` (44 de RLS y 15 de reglas de negocio) y ninguna
+`ASSERT FAILED`.
 
 ### Ejecucion
 

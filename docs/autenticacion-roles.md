@@ -145,6 +145,12 @@ SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_ANON_KEY=...
 ```
 
+El flavor `full` selecciona las claves por entorno: `fullDebug`/`fullStaging`
+usan `SUPABASE_URL_STAGING`, `SUPABASE_ANON_KEY_STAGING` y
+`FIREBASE_API_KEY_STAGING`; `fullRelease` usa las variantes `_PRODUCTION`. Si
+alguna se deja vacia se usa el valor generico correspondiente. Las plantillas
+estan en `local.properties.example` y ningun valor se versiona.
+
 ## 5. Firebase y Supabase: configuracion obligatoria
 
 1. **Firebase console**
@@ -214,8 +220,6 @@ perfil con un UID real de Firebase.
 | `tienda_sopocachi` | `sopocachi@mikarga.bo` | store |
 | `tienda_miraflores` | `miraflores@mikarga.bo` | store |
 | `tienda_san_pedro` | `sanpedro@mikarga.bo` | store |
-| `tienda_satelite` | `satelite@mikarga.bo` | store |
-| `tienda_rio_seco` | `rioseco@mikarga.bo` | store |
 
 Contrasena sugerida para desarrollo: `Mikarga2026!` (minimo 8 caracteres).
 
