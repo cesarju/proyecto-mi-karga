@@ -79,4 +79,43 @@ object PermisosRol {
 
     /** El unico rol que puede abrir la gestion de usuarios. */
     fun puedeGestionarUsuarios(rol: Rol): Boolean = rol == Rol.ADMIN
+
+    /** Defensa en profundidad: la seccion debe estar en la matriz del rol. */
+    fun tieneSeccion(
+        rol: Rol,
+        seccion: SeccionMenu,
+    ): Boolean = seccion in secciones(rol)
+
+    /**
+     * Permisos de escritura de la fase A1. Admin gestiona todo el catalogo;
+     * logistica gestiona establecimientos, vehiculos, pedidos y cargas;
+     * el conductor solo consulta y la tienda solo crea sus pedidos.
+     */
+    fun puedeGestionar(
+        rol: Rol,
+        seccion: SeccionMenu,
+    ): Boolean =
+        when (rol) {
+            Rol.ADMIN ->
+                seccion in
+                    setOf(
+                        SeccionMenu.USUARIOS,
+                        SeccionMenu.TIENDAS,
+                        SeccionMenu.PRODUCTOS,
+                        SeccionMenu.VEHICULOS,
+                        SeccionMenu.PEDIDOS,
+                        SeccionMenu.CARGAS,
+                    )
+
+            Rol.LOGISTICS ->
+                seccion in
+                    setOf(
+                        SeccionMenu.TIENDAS,
+                        SeccionMenu.VEHICULOS,
+                        SeccionMenu.PEDIDOS,
+                        SeccionMenu.CARGAS,
+                    )
+
+            Rol.DRIVER, Rol.STORE -> false
+        }
 }
