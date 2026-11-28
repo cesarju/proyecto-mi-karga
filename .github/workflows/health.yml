@@ -1,0 +1,45 @@
+name: Health check
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: health-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Health endpoint (produccion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Check health
+        shell: bash
+        env:
+          HEALTH_URL: ${{ secrets.PRODUCTION_SUPABASE_URL }}/functions/v1/health
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          code="$(curl --max-time 3 --fail --silent --show-error \
+            --output "$body" --write-out '%{http_code}' "$HEALTH_URL")"
+          test "$code" = "200"
+          jq -e '.status == "ok"' "$body" >/dev/null
+
+      - name: Summary
+        if: always()
+        shell: bash
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "### Health check" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RESULT" = "success" ]; then
+            echo "OK: HTTP 200 y status=ok en menos de 3 segundos." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Fallo: el endpoint de health no respondio correctamente." >> "$GITHUB_STEP_SUMMARY"
+          fi

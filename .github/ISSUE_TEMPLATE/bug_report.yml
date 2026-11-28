@@ -1,0 +1,89 @@
+name: Informe de error
+description: Reportar un fallo reproducible en MiKarga.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar el problema.
+
+        Usa mensajes de commit convencionales (`fix`, `test`, `docs`, `refactor`, `chore`)
+        y no incluyas secretos, tokens ni datos personales en este formulario.
+
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo afectado
+      description: Componente donde se produce el fallo.
+      options:
+        - Android
+        - Dashboard
+        - Backend / Supabase
+        - CI/CD
+        - Otro
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rol
+    attributes:
+      label: Rol autenticado
+      options:
+        - admin
+        - logistics
+        - driver
+        - store
+        - No aplica
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versión / commit
+      description: Versión de la app, tag o SHA del commit donde ocurre.
+      placeholder: "0.1.0-full o abc1234"
+    validations:
+      required: false
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción del error
+      description: Qué ocurre y qué se esperaba que ocurriera.
+    validations:
+      required: true
+
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Iniciar sesión como ...
+        2. Abrir ...
+        3. Observar ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidencia
+      description: Logs, capturas o trazas sin secretos ni información sensible.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: Reprobé el problema con la versión indicada.
+          required: false
+        - label: Revisé que no sea un duplicado.
+          required: false
+        - label: No incluyo secretos ni datos personales.
+          required: false
+        - label: Aporto pruebas o un caso de prueba reproducible cuando aplica.
+          required: false

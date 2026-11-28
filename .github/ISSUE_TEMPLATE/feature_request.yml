@@ -1,0 +1,78 @@
+name: Solicitud de funcionalidad
+description: Proponer una nueva funcionalidad o mejora para MiKarga.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe el problema de negocio antes que la solución.
+
+        El proyecto trabaja por fases: no implementar funcionalidades de fases futuras.
+        Usa mensajes de commit convencionales (`feat`, `test`, `docs`, `chore`).
+
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo afectado
+      options:
+        - Android
+        - Dashboard
+        - Backend / Supabase
+        - CI/CD
+        - Otro
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rol
+    attributes:
+      label: Rol que se beneficia
+      options:
+        - admin
+        - logistics
+        - driver
+        - store
+        - Todos
+        - No aplica
+    validations:
+      required: true
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema de negocio
+      description: Qué necesidad operativa resuelve y en qué fase del flujo central encaja.
+    validations:
+      required: true
+
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: Descripción clara del comportamiento esperado y criterios de aceptación.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: La funcionalidad respeta los roles y permisos definidos.
+          required: false
+        - label: Incluye criterios de aceptación verificables.
+          required: false
+        - label: Considera pruebas unitarias y cobertura mínima del 80 % en `domain`/`data`.
+          required: false
+        - label: Considera seguridad (HTTPS, RLS, sin secretos en el repositorio).
+          required: false
+        - label: Requiere actualización de documentación.
+          required: false
