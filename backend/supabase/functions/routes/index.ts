@@ -29,6 +29,7 @@ const matrizBase: DistanceMatrix = new FallbackDistanceMatrix(
 );
 const matriz = new CachedDistanceMatrix(matrizBase, new MemoryDistanceCache());
 const resolverRuta = createRouteResolver(client);
+const internalSecret = Deno.env.get("MIKARGA_INTERNAL_SECRET");
 
 async function getRoute(identificador: string): Promise<RouteData | null> {
     const resuelta = await resolverRuta(identificador);
@@ -140,6 +141,7 @@ const handler = createRoutesHandler({
     isRouteOwner,
     saveRecalculation,
     now: () => Date.now(),
+    internalSecret,
 });
 
 Deno.serve(handler);

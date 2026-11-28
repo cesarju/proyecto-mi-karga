@@ -187,6 +187,37 @@ Deno.test("routes/recalculate: acepta external_id de carga del dispositivo", asy
     assertEquals(response.status, 200);
 });
 
+Deno.test("routes/recalculate (RN-15): ETA +15 min dispara recalculo interno", async () => {
+    const guardados: Array<{
+        version: number;
+        stops: readonly PlannedStop[];
+        reason: string;
+        calcMs: number;
+    }> = [];
+    const deps = crearDeps("driver", guardados);
+    deps.internalSecret = "secreto-interno";
+    const handler = createRoutesHandler(deps);
+    const respuesta = await handler(
+        new Request("https://mikarga.test/functions/v1/routes/recalculate", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-mikarga-internal": "secreto-interno",
+            },
+            body: JSON.stringify({
+                route_id: ROUTE_ID,
+                position: PLANTA,
+                eta_shift_minutes: 16,
+            }),
+        }),
+    );
+    const datos = await respuesta.json();
+    assertEquals(respuesta.status, 200);
+    assertEquals(datos.recalculated, true);
+    assertEquals(guardados.length, 1);
+    assertEquals(guardados[0]?.reason, "eta_shift");
+});
+
 Deno.test("routes: un conductor ajeno no puede recalcular", async () => {
     const handler = createRoutesHandler({
         ...crearDeps("driver"),

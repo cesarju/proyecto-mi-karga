@@ -4,8 +4,14 @@ import { distanceToPolyline } from "./geo.ts";
 import type { Coordinate } from "./geo.ts";
 
 export const UMBRAL_DESVIO_METROS = 300;
+/** RN-15: un cambio de ETA de 15 minutos o mas se considera critico. */
+export const UMBRAL_ETA_MINUTOS = 15;
 
-export type ChangeReason = "deviation" | "high_severity_incident" | "load_change";
+export type ChangeReason =
+    | "deviation"
+    | "high_severity_incident"
+    | "load_change"
+    | "eta_shift";
 
 export interface ChangePosition {
     coordinate: Coordinate;
@@ -18,6 +24,8 @@ export interface ChangeDetectionInput {
     highSeverityIncident?: boolean;
     loadChanged?: boolean;
     deviationMeters?: number;
+    /** Diferencia absoluta entre el ETA planificado y el estimado, en minutos. */
+    etaShiftMinutes?: number;
 }
 
 export interface ChangeDetectionResult {
@@ -54,6 +62,9 @@ export function detectRelevantChange(input: ChangeDetectionInput): ChangeDetecti
     }
     if (input.loadChanged === true) {
         reasons.push("load_change");
+    }
+    if (Math.abs(input.etaShiftMinutes ?? 0) >= UMBRAL_ETA_MINUTOS) {
+        reasons.push("eta_shift");
     }
 
     return { relevant: reasons.length > 0, reasons, deviationMeters: maxima };

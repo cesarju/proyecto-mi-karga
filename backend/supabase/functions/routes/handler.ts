@@ -46,6 +46,8 @@ export interface RoutesDeps {
         calcMs: number,
     ) => Promise<void>;
     now: () => number;
+    /** Secreto compartido para llamadas internas entre Edge Functions. */
+    internalSecret?: string;
 }
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -143,12 +145,21 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
         const permitidos: readonly Role[] = esOptimize
             ? ["logistics", "admin"]
             : ["driver", "logistics", "admin"];
-        const autorizacion = await authorizeRoles(
-            request,
-            deps.verifyToken,
-            deps.lookupAccount,
-            permitidos,
-        );
+        const cabeceraInterna = request.headers.get("x-mikarga-internal");
+        const llamadaInterna = deps.internalSecret !== undefined &&
+            cabeceraInterna === deps.internalSecret &&
+            esRecalculate;
+        const autorizacion = llamadaInterna
+            ? {
+                ok: true as const,
+                context: { uid: "", role: "logistics" as const },
+            }
+            : await authorizeRoles(
+                request,
+                deps.verifyToken,
+                deps.lookupAccount,
+                permitidos,
+            );
         if (!autorizacion.ok) {
             return autorizacion.response;
         }
@@ -225,12 +236,17 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
                 posiciones.push({ coordinate: parseada.value });
             }
         }
+        const crudoEta = cuerpo["eta_shift_minutes"] ?? cuerpo["etaShiftMinutes"];
+        const etaShiftMinutes = typeof crudoEta === "number" && Number.isFinite(crudoEta)
+            ? Math.abs(crudoEta)
+            : 0;
         const inicio = deps.now();
         const desvio = detectRelevantChange({
             plannedPath: [rutaGuardada.plant, ...rutaGuardada.stops.map((p) => p.coordinate)],
             positions: posiciones,
             highSeverityIncident: cuerpo["high_severity_incident"] === true,
             loadChanged: cuerpo["load_changed"] === true,
+            etaShiftMinutes,
         });
         if (!desvio.relevant) {
             return jsonResponse(200, {

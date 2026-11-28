@@ -1,5 +1,9 @@
 import { assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
-import { detectRelevantChange, UMBRAL_DESVIO_METROS } from "../_shared/change-detector.ts";
+import {
+    detectRelevantChange,
+    UMBRAL_DESVIO_METROS,
+    UMBRAL_ETA_MINUTOS,
+} from "../_shared/change-detector.ts";
 import type { ChangePosition } from "../_shared/change-detector.ts";
 import { haversineMeters } from "../_shared/geo.ts";
 
@@ -63,6 +67,22 @@ Deno.test("change-detector: incidencia grave o cambio de carga son relevantes", 
     });
     assertEquals(incidente.reasons, ["high_severity_incident"]);
     assertEquals(carga.reasons, ["load_change"]);
+});
+
+Deno.test("change-detector (RN-15): 14 min no es critico y 15 min si", () => {
+    const antes = detectRelevantChange({
+        plannedPath: TRAYECTO,
+        positions: [],
+        etaShiftMinutes: UMBRAL_ETA_MINUTOS - 1,
+    });
+    const critico = detectRelevantChange({
+        plannedPath: TRAYECTO,
+        positions: [],
+        etaShiftMinutes: -UMBRAL_ETA_MINUTOS,
+    });
+    assertEquals(antes.relevant, false);
+    assertEquals(antes.reasons, []);
+    assertEquals(critico.reasons, ["eta_shift"]);
 });
 
 Deno.test("change-detector: distancia al trazado usa segmentos, no solo vertices", () => {
