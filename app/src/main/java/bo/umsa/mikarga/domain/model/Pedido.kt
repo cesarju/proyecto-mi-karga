@@ -7,6 +7,10 @@ enum class EstadoPedido(
     SOLICITUD("Solicitud"),
     APROBADO("Aprobado"),
     RECHAZADO("Rechazado"),
+    ENTREGADO("Entregado"),
+    ENTREGADO_PARCIAL("Entregado parcial"),
+    ENTREGADO_FALLIDO("Entregado fallido"),
+    RECIBIDO("Recibido"),
 }
 
 /** Linea de pedido con datos congelados al momento de la solicitud. */
@@ -31,4 +35,5 @@ data class Pedido(
     val estado: EstadoPedido,
     val creadoEnEpochSegundos: Long,
     val aprobadoEnEpochSegundos: Long? = null,
+    val recibidoEnEpochSegundos: Long? = null,
 )

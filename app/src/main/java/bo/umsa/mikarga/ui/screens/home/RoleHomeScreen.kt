@@ -13,12 +13,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.ReceiptLong
@@ -254,6 +256,10 @@ private fun esSeccionNavegable(
                     SeccionMenu.CARGAS,
                     SeccionMenu.RUTAS,
                     SeccionMenu.SUPERVISION,
+                    SeccionMenu.ENTREGAS,
+                    SeccionMenu.INCIDENCIAS,
+                    SeccionMenu.NOTIFICACIONES,
+                    SeccionMenu.REPORTES,
                 )
 
         Rol.LOGISTICS ->
@@ -266,27 +272,55 @@ private fun esSeccionNavegable(
                     SeccionMenu.CARGAS,
                     SeccionMenu.RUTAS,
                     SeccionMenu.SUPERVISION,
+                    SeccionMenu.ENTREGAS,
+                    SeccionMenu.INCIDENCIAS,
+                    SeccionMenu.NOTIFICACIONES,
+                    SeccionMenu.REPORTES,
                 )
 
-        Rol.DRIVER -> seccion == SeccionMenu.MI_CARGA || seccion == SeccionMenu.MI_RUTA
-        Rol.STORE -> seccion == SeccionMenu.MIS_PEDIDOS
+        Rol.DRIVER ->
+            seccion in
+                setOf(
+                    SeccionMenu.MI_CARGA,
+                    SeccionMenu.MI_RUTA,
+                    SeccionMenu.PARADAS,
+                    SeccionMenu.MIS_ENTREGAS,
+                    SeccionMenu.NOTIFICACIONES,
+                )
+
+        Rol.STORE ->
+            seccion in
+                setOf(
+                    SeccionMenu.MIS_PEDIDOS,
+                    SeccionMenu.MIS_ENTREGAS,
+                    SeccionMenu.NOTIFICACIONES,
+                )
     }
 
-private fun iconoSeccion(seccion: SeccionMenu): ImageVector =
-    when (seccion) {
-        SeccionMenu.INICIO -> Icons.Outlined.Home
-        SeccionMenu.USUARIOS -> Icons.Outlined.Group
-        SeccionMenu.TIENDAS -> Icons.Outlined.Storefront
-        SeccionMenu.PRODUCTOS -> Icons.Outlined.Inventory2
-        SeccionMenu.VEHICULOS -> Icons.Outlined.LocalShipping
-        SeccionMenu.PEDIDOS, SeccionMenu.MIS_PEDIDOS -> Icons.Outlined.ReceiptLong
-        SeccionMenu.CARGAS, SeccionMenu.MI_CARGA -> Icons.Outlined.Work
-        SeccionMenu.RUTAS, SeccionMenu.SUPERVISION, SeccionMenu.MI_RUTA -> Icons.Outlined.Route
-        SeccionMenu.POSICIONES -> Icons.Outlined.Place
-        SeccionMenu.PARADAS -> Icons.Outlined.PinDrop
-        SeccionMenu.ENTREGAS, SeccionMenu.MIS_ENTREGAS -> Icons.Outlined.AssignmentTurnedIn
-        SeccionMenu.INCIDENCIAS -> Icons.Outlined.Warning
-    }
+private val ICONOS_SECCIONES =
+    mapOf(
+        SeccionMenu.INICIO to Icons.Outlined.Home,
+        SeccionMenu.USUARIOS to Icons.Outlined.Group,
+        SeccionMenu.TIENDAS to Icons.Outlined.Storefront,
+        SeccionMenu.PRODUCTOS to Icons.Outlined.Inventory2,
+        SeccionMenu.VEHICULOS to Icons.Outlined.LocalShipping,
+        SeccionMenu.PEDIDOS to Icons.Outlined.ReceiptLong,
+        SeccionMenu.MIS_PEDIDOS to Icons.Outlined.ReceiptLong,
+        SeccionMenu.CARGAS to Icons.Outlined.Work,
+        SeccionMenu.MI_CARGA to Icons.Outlined.Work,
+        SeccionMenu.RUTAS to Icons.Outlined.Route,
+        SeccionMenu.SUPERVISION to Icons.Outlined.Route,
+        SeccionMenu.MI_RUTA to Icons.Outlined.Route,
+        SeccionMenu.POSICIONES to Icons.Outlined.Place,
+        SeccionMenu.PARADAS to Icons.Outlined.PinDrop,
+        SeccionMenu.ENTREGAS to Icons.Outlined.AssignmentTurnedIn,
+        SeccionMenu.MIS_ENTREGAS to Icons.Outlined.AssignmentTurnedIn,
+        SeccionMenu.INCIDENCIAS to Icons.Outlined.Warning,
+        SeccionMenu.NOTIFICACIONES to Icons.Outlined.Notifications,
+        SeccionMenu.REPORTES to Icons.Outlined.BarChart,
+    )
+
+private fun iconoSeccion(seccion: SeccionMenu): ImageVector = ICONOS_SECCIONES[seccion] ?: Icons.Outlined.Home
 
 @Preview(showBackground = true)
 @Composable

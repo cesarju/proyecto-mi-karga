@@ -1,5 +1,9 @@
 package bo.umsa.mikarga.ui.screens.splash
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,16 +27,23 @@ fun SplashScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.LocalShipping,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = "MiKarga",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(450)) + scaleIn(initialScale = 0.85f, animationSpec = tween(450)),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Outlined.LocalShipping,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "MiKarga",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        }
         CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp))
         Text(
             text = "Cargando MiKarga...",

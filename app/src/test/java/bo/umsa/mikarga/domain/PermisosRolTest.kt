@@ -55,6 +55,8 @@ class PermisosRolTest {
                 SeccionMenu.MIS_PEDIDOS,
                 SeccionMenu.ENTREGAS,
                 SeccionMenu.INCIDENCIAS,
+                SeccionMenu.MIS_ENTREGAS,
+                SeccionMenu.NOTIFICACIONES,
             ),
             secciones,
         )
@@ -63,7 +65,12 @@ class PermisosRolTest {
     @Test
     fun `store ve solo inicio, pedidos y entregas propias`() {
         assertEquals(
-            listOf(SeccionMenu.INICIO, SeccionMenu.MIS_PEDIDOS, SeccionMenu.MIS_ENTREGAS),
+            listOf(
+                SeccionMenu.INICIO,
+                SeccionMenu.MIS_PEDIDOS,
+                SeccionMenu.MIS_ENTREGAS,
+                SeccionMenu.NOTIFICACIONES,
+            ),
             PermisosRol.secciones(Rol.STORE),
         )
     }

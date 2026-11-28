@@ -51,6 +51,7 @@ import bo.umsa.mikarga.ui.screens.common.TarjetaRecalculo
 fun RecorridoScreen(
     conductorId: String,
     alVolver: () -> Unit,
+    alRegistrarEntrega: (String, String) -> Unit,
     viewModel: RecorridoViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(conductorId) { viewModel.inicializar(conductorId) }
@@ -77,6 +78,7 @@ fun RecorridoScreen(
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
             }
         },
+        alRegistrarEntrega = alRegistrarEntrega,
         alConsumirMensaje = viewModel::consumirMensaje,
     )
 }
@@ -93,6 +95,7 @@ private fun RecorridoContenido(
     alCambiarConexion: (Boolean) -> Unit,
     alElegirAlternativa: () -> Unit,
     alAbrirMaps: () -> Unit,
+    alRegistrarEntrega: (String, String) -> Unit,
     alConsumirMensaje: () -> Unit,
 ) {
     Scaffold(
@@ -146,7 +149,7 @@ private fun RecorridoContenido(
                         }
                     }
                     if (estado.enRecorrido) {
-                        RecorridoActivo(estado, alCambiarVelocidad, alAbrirMaps)
+                        RecorridoActivo(estado, alCambiarVelocidad, alAbrirMaps, alRegistrarEntrega)
                     }
                 }
             }
@@ -159,6 +162,7 @@ private fun RecorridoActivo(
     estado: RecorridoUiState,
     alCambiarVelocidad: (VelocidadSimulacion) -> Unit,
     alAbrirMaps: () -> Unit,
+    alRegistrarEntrega: (String, String) -> Unit,
 ) {
     val ruta = estado.ruta ?: return
     LazyColumn(
@@ -211,6 +215,17 @@ private fun RecorridoActivo(
                     )
                     Button(onClick = alAbrirMaps, enabled = siguiente != null, modifier = Modifier.fillMaxWidth()) {
                         Text("Abrir en Google Maps")
+                    }
+                    Button(
+                        onClick = {
+                            if (siguiente != null) {
+                                alRegistrarEntrega(ruta.id, siguiente.id)
+                            }
+                        },
+                        enabled = siguiente != null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Registrar entrega en esta parada")
                     }
                 }
             }

@@ -1,6 +1,7 @@
 package bo.umsa.mikarga.domain.reglas
 
 import bo.umsa.mikarga.A2Fixtures
+import bo.umsa.mikarga.A3Fixtures
 import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.domain.model.Coordenada
 import bo.umsa.mikarga.domain.model.EstadoDeteccion
@@ -165,13 +166,21 @@ class MotorRutasTest {
             val posicion = ruta.planta
 
             val rapido =
-                RecalcularRutaUseCase(motor, RelojSecuencial(100L, 260L))(
+                RecalcularRutaUseCase(
+                    motor,
+                    RelojSecuencial(100L, 260L, 5_000L),
+                    A3Fixtures.NotificadorFalso(),
+                )(
                     ruta,
                     posicion,
                     MotivoCambio.DESVIO,
                 )
             val lento =
-                RecalcularRutaUseCase(motor, RelojSecuencial(0L, 6_000L))(
+                RecalcularRutaUseCase(
+                    motor,
+                    RelojSecuencial(0L, 6_000L, 5_000L),
+                    A3Fixtures.NotificadorFalso(),
+                )(
                     ruta,
                     posicion,
                     MotivoCambio.DESVIO,
@@ -195,7 +204,7 @@ class MotorRutasTest {
                 )
 
             val resultado =
-                RecalcularRutaUseCase(motor, A2Fixtures.RelojFijo())(
+                RecalcularRutaUseCase(motor, A2Fixtures.RelojFijo(), A3Fixtures.NotificadorFalso())(
                     ruta = ruta,
                     posicion = ruta.planta,
                     motivo = MotivoCambio.TRAFICO,

@@ -13,6 +13,7 @@ import bo.umsa.mikarga.domain.model.EstadoCarga
 import bo.umsa.mikarga.domain.model.EstadoPedido
 import bo.umsa.mikarga.domain.model.EstadoVehiculo
 import bo.umsa.mikarga.domain.model.ItemPedidoNuevo
+import bo.umsa.mikarga.domain.service.RelojSistema
 import bo.umsa.mikarga.domain.usecase.AjustarCantidadPedidoUseCase
 import bo.umsa.mikarga.domain.usecase.AprobarPedidoUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarEstadoCargaUseCase
@@ -20,6 +21,7 @@ import bo.umsa.mikarga.domain.usecase.CrearCargaUseCase
 import bo.umsa.mikarga.domain.usecase.CrearPedidoUseCase
 import bo.umsa.mikarga.domain.usecase.ListarMisPedidosUseCase
 import bo.umsa.mikarga.domain.usecase.MiCargaUseCase
+import bo.umsa.mikarga.domain.usecase.NotificarAsignacionCargaUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -74,7 +76,19 @@ class FlujoDemoIntegrationTest {
             assertNotNull(aprobado.aprobadoEnEpochSegundos)
 
             val vehiculo = vehiculos.listar().first()
-            val crearCarga = CrearCargaUseCase(cargas, pedidos, productos, vehiculos, usuarios)
+            val crearCarga =
+                CrearCargaUseCase(
+                    cargas = cargas,
+                    pedidos = pedidos,
+                    productos = productos,
+                    vehiculos = vehiculos,
+                    usuarios = usuarios,
+                    notificarAsignacion =
+                        NotificarAsignacionCargaUseCase(
+                            notificador = A3Fixtures.NotificadorFalso(),
+                            reloj = RelojSistema(),
+                        ),
+                )
             val carga = crearCarga(listOf(aprobado.id), vehiculo.id, DemoDatos.DRIVER_ID)
             assertEquals(EstadoCarga.ASSIGNED, carga.estado)
             assertEquals(

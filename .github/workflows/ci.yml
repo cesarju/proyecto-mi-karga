@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches:
+      - main
       - develop
       - "feature/**"
       - "release/**"
@@ -10,6 +11,7 @@ on:
     branches:
       - develop
       - main
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -48,11 +50,19 @@ jobs:
       - name: detekt
         run: ./gradlew detekt
 
-      - name: Assemble debug
-        run: ./gradlew assembleDebug
+      - name: Assemble demoDebug APK
+        run: ./gradlew assembleDemoDebug
 
-      - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+      - name: Unit tests (demoDebug)
+        run: ./gradlew testDemoDebugUnitTest
+
+      - name: Upload demoDebug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikarga-demo-debug
+          path: app/build/outputs/apk/demo/debug/app-demo-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload test reports
         if: always()

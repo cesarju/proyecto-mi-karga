@@ -65,6 +65,7 @@ class CrearCargaUseCase
         private val productos: ProductoRepository,
         private val vehiculos: VehiculoRepository,
         private val usuarios: UserRepository,
+        private val notificarAsignacion: NotificarAsignacionCargaUseCase,
     ) {
         suspend operator fun invoke(
             pedidoIds: List<String>,
@@ -105,6 +106,7 @@ class CrearCargaUseCase
                 )
             val guardada = cargas.crear(asignada)
             vehiculos.actualizar(vehiculo.copy(estado = EstadoVehiculo.ASIGNADO))
+            notificarAsignacion(guardada, conductor.nombre)
             return guardada
         }
 

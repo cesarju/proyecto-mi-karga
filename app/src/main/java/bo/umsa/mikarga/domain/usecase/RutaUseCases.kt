@@ -8,6 +8,8 @@ import bo.umsa.mikarga.domain.model.EstadoCarga
 import bo.umsa.mikarga.domain.model.EstadoDeteccion
 import bo.umsa.mikarga.domain.model.EstadoParada
 import bo.umsa.mikarga.domain.model.MotivoCambio
+import bo.umsa.mikarga.domain.model.NotificacionApp
+import bo.umsa.mikarga.domain.model.PantallaNotificacion
 import bo.umsa.mikarga.domain.model.ParametrosRuta
 import bo.umsa.mikarga.domain.model.PenalizacionTrafico
 import bo.umsa.mikarga.domain.model.Posicion
@@ -15,6 +17,7 @@ import bo.umsa.mikarga.domain.model.ResultadoPosicion
 import bo.umsa.mikarga.domain.model.ResultadoRecalculo
 import bo.umsa.mikarga.domain.model.Ruta
 import bo.umsa.mikarga.domain.model.SolicitudParada
+import bo.umsa.mikarga.domain.model.TipoNotificacion
 import bo.umsa.mikarga.domain.model.Tramo
 import bo.umsa.mikarga.domain.reglas.DetectorCambiosRelevantes
 import bo.umsa.mikarga.domain.repository.CargaRepository
@@ -23,6 +26,7 @@ import bo.umsa.mikarga.domain.repository.PedidoRepository
 import bo.umsa.mikarga.domain.repository.PosicionRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
+import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RoutingService
 import javax.inject.Inject
@@ -147,6 +151,7 @@ class RecalcularRutaUseCase
     constructor(
         private val routing: RoutingService,
         private val reloj: Reloj,
+        private val notificador: NotificationService,
     ) {
         suspend operator fun invoke(
             ruta: Ruta,
@@ -177,14 +182,36 @@ class RecalcularRutaUseCase
                         alternativa = true,
                     )
                 }
-            return ResultadoRecalculo(
-                ruta = recalculada,
-                motivo = motivo,
-                tiempoMs = tiempoMs,
-                cumpleObjetivo = tiempoMs <= ParametrosRuta.OBJETIVO_RECALCULO_MS,
-                alternativa = otra,
+            val resultado =
+                ResultadoRecalculo(
+                    ruta = recalculada,
+                    motivo = motivo,
+                    tiempoMs = tiempoMs,
+                    cumpleObjetivo = tiempoMs <= ParametrosRuta.OBJETIVO_RECALCULO_MS,
+                    alternativa = otra,
+                )
+            notificador.mostrar(
+                NotificacionApp(
+                    id = "not-recal-${recalculada.id}-${recalculada.version}",
+                    tipo = TipoNotificacion.RECALCULO_CRITICO,
+                    titulo = "Ruta recalculada",
+                    mensaje = "Motivo: ${etiquetaMotivo(motivo)}. Toca para ver el nuevo recorrido.",
+                    pantalla = PantallaNotificacion.RUTA,
+                    entidadId = recalculada.cargaId,
+                    creadaEnEpochSegundos = reloj.ahoraEpochSegundos(),
+                ),
             )
+            return resultado
         }
+
+        private fun etiquetaMotivo(motivo: MotivoCambio): String =
+            when (motivo) {
+                MotivoCambio.DESVIO -> "desvío del vehículo"
+                MotivoCambio.INCIDENCIA_GRAVE -> "incidencia grave"
+                MotivoCambio.CAMBIO_CARGA -> "cambio en la carga"
+                MotivoCambio.TRAFICO -> "tráfico en la ruta"
+                MotivoCambio.ELECCION_ALTERNATIVA -> "ruta alternativa elegida"
+            }
     }
 
 /** Registra una posicion, detecta cambios y recalcula si corresponde. */

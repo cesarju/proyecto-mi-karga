@@ -28,6 +28,15 @@ fun EstadoPedidoChip(
 
             EstadoPedido.RECHAZADO ->
                 MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+
+            EstadoPedido.ENTREGADO, EstadoPedido.RECIBIDO ->
+                MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+
+            EstadoPedido.ENTREGADO_PARCIAL ->
+                MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+
+            EstadoPedido.ENTREGADO_FALLIDO ->
+                MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
         }
     ChipTexto(estado.etiqueta, colors, modifier)
 }

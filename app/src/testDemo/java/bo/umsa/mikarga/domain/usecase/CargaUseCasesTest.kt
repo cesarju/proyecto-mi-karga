@@ -1,6 +1,7 @@
 ﻿package bo.umsa.mikarga.domain.usecase
 
 import bo.umsa.mikarga.A1Fixtures
+import bo.umsa.mikarga.A3Fixtures
 import bo.umsa.mikarga.Fixtures
 import bo.umsa.mikarga.domain.model.Carga
 import bo.umsa.mikarga.domain.model.CodigoError
@@ -29,6 +30,7 @@ class CargaUseCasesTest {
     private val productos = mockk<ProductoRepository>()
     private val vehiculos = mockk<VehiculoRepository>()
     private val usuarios = mockk<UserRepository>()
+    private val notificador = A3Fixtures.NotificadorFalso()
 
     private fun crearCarga() =
         CrearCargaUseCase(
@@ -37,6 +39,13 @@ class CargaUseCasesTest {
             productos = productos,
             vehiculos = vehiculos,
             usuarios = usuarios,
+            notificarAsignacion =
+                NotificarAsignacionCargaUseCase(
+                    notificador = notificador,
+                    reloj =
+                        bo.umsa.mikarga.domain.service
+                            .RelojSistema(),
+                ),
         )
 
     @Test

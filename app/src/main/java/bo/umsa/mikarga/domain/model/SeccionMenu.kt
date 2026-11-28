@@ -21,6 +21,8 @@ enum class SeccionMenu(
     PARADAS("Paradas"),
     MIS_PEDIDOS("Mis pedidos"),
     MIS_ENTREGAS("Mis entregas"),
+    NOTIFICACIONES("Notificaciones"),
+    REPORTES("Reportes"),
 }
 
 /**
@@ -44,6 +46,8 @@ object PermisosRol {
                     SeccionMenu.POSICIONES,
                     SeccionMenu.ENTREGAS,
                     SeccionMenu.INCIDENCIAS,
+                    SeccionMenu.NOTIFICACIONES,
+                    SeccionMenu.REPORTES,
                 )
 
             Rol.LOGISTICS ->
@@ -59,6 +63,8 @@ object PermisosRol {
                     SeccionMenu.POSICIONES,
                     SeccionMenu.ENTREGAS,
                     SeccionMenu.INCIDENCIAS,
+                    SeccionMenu.NOTIFICACIONES,
+                    SeccionMenu.REPORTES,
                 )
 
             Rol.DRIVER ->
@@ -70,6 +76,8 @@ object PermisosRol {
                     SeccionMenu.MIS_PEDIDOS,
                     SeccionMenu.ENTREGAS,
                     SeccionMenu.INCIDENCIAS,
+                    SeccionMenu.MIS_ENTREGAS,
+                    SeccionMenu.NOTIFICACIONES,
                 )
 
             Rol.STORE ->
@@ -77,6 +85,7 @@ object PermisosRol {
                     SeccionMenu.INICIO,
                     SeccionMenu.MIS_PEDIDOS,
                     SeccionMenu.MIS_ENTREGAS,
+                    SeccionMenu.NOTIFICACIONES,
                 )
         }
 

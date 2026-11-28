@@ -7,22 +7,32 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
+import bo.umsa.mikarga.domain.model.PantallaNotificacion
 import bo.umsa.mikarga.domain.model.PermisosRol
 import bo.umsa.mikarga.domain.model.Rol
 import bo.umsa.mikarga.domain.model.SeccionMenu
 import bo.umsa.mikarga.domain.model.Sesion
 import bo.umsa.mikarga.ui.screens.adminusers.AdminUsersScreen
 import bo.umsa.mikarga.ui.screens.cargas.CargasScreen
+import bo.umsa.mikarga.ui.screens.entregas.EntregaScreen
 import bo.umsa.mikarga.ui.screens.establecimientos.EstablecimientosScreen
 import bo.umsa.mikarga.ui.screens.forgot.ForgotPasswordScreen
+import bo.umsa.mikarga.ui.screens.historial.HistorialEntregasScreen
 import bo.umsa.mikarga.ui.screens.home.RoleHomeScreen
+import bo.umsa.mikarga.ui.screens.incidencias.IncidenciasScreen
 import bo.umsa.mikarga.ui.screens.login.LoginScreen
 import bo.umsa.mikarga.ui.screens.micarga.MiCargaScreen
+import bo.umsa.mikarga.ui.screens.notificaciones.NotificacionesScreen
 import bo.umsa.mikarga.ui.screens.pedidos.PedidosScreen
 import bo.umsa.mikarga.ui.screens.productos.ProductosScreen
+import bo.umsa.mikarga.ui.screens.recepcion.RecepcionScreen
+import bo.umsa.mikarga.ui.screens.reportes.ReportesScreen
 import bo.umsa.mikarga.ui.screens.rutas.PreviewRutaScreen
 import bo.umsa.mikarga.ui.screens.rutas.RecorridoScreen
 import bo.umsa.mikarga.ui.screens.session.EstadoSesion
@@ -63,9 +73,7 @@ private fun AuthNavHost() {
             )
         }
         composable(Destinos.RECUPERAR) {
-            ForgotPasswordScreen(
-                alVolver = { navController.popBackStack() },
-            )
+            ForgotPasswordScreen(alVolver = { navController.popBackStack() })
         }
     }
 }
@@ -164,7 +172,13 @@ private fun AppNavHost(
                 VolverSiNoAutorizado(navController)
             }
         }
-        composable(Destinos.MI_CARGA) {
+        composable(
+            route = Destinos.MI_CARGA,
+            deepLinks =
+                listOf(
+                    navDeepLink { uriPattern = "mikarga://notificacion/CARGA/{entidadId}" },
+                ),
+        ) {
             if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_CARGA)) {
                 MiCargaScreen(
                     conductorId = sesion.uid,
@@ -175,6 +189,7 @@ private fun AppNavHost(
             }
         }
         a2Destinations(navController, sesion, rol)
+        a3Destinations(navController, sesion, rol)
     }
 }
 
@@ -191,11 +206,20 @@ private fun NavGraphBuilder.a2Destinations(
             VolverSiNoAutorizado(navController)
         }
     }
-    composable(Destinos.RECORRIDO) {
+    composable(
+        route = Destinos.RECORRIDO,
+        deepLinks =
+            listOf(
+                navDeepLink { uriPattern = "mikarga://notificacion/RUTA/{entidadId}" },
+            ),
+    ) {
         if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_RUTA)) {
             RecorridoScreen(
                 conductorId = sesion.uid,
                 alVolver = { navController.popBackStack() },
+                alRegistrarEntrega = { rutaId, paradaId ->
+                    navController.navigate(Destinos.entrega(rutaId, paradaId))
+                },
             )
         } else {
             VolverSiNoAutorizado(navController)
@@ -210,22 +234,122 @@ private fun NavGraphBuilder.a2Destinations(
     }
 }
 
-/** Mapeo de secciones del menu a rutas implementadas. */
-private fun rutaDe(seccion: SeccionMenu): String? =
-    when (seccion) {
-        SeccionMenu.USUARIOS -> Destinos.USUARIOS_ADMIN
-        SeccionMenu.TIENDAS -> Destinos.TIENDAS
-        SeccionMenu.PRODUCTOS -> Destinos.PRODUCTOS
-        SeccionMenu.VEHICULOS -> Destinos.VEHICULOS
-        SeccionMenu.PEDIDOS -> Destinos.PEDIDOS
-        SeccionMenu.CARGAS -> Destinos.CARGAS
-        SeccionMenu.MIS_PEDIDOS -> Destinos.MIS_PEDIDOS
-        SeccionMenu.MI_CARGA -> Destinos.MI_CARGA
-        SeccionMenu.RUTAS -> Destinos.RUTA_PREVIEW
-        SeccionMenu.SUPERVISION -> Destinos.SUPERVISION
-        SeccionMenu.MI_RUTA -> Destinos.RECORRIDO
-        else -> null
+/** Destinos de cierre del prototipo: entrega, incidencias, recepcion y reportes. */
+private fun NavGraphBuilder.a3Destinations(
+    navController: NavController,
+    sesion: Sesion,
+    rol: Rol,
+) {
+    composable(
+        route = Destinos.ENTREGA,
+        arguments =
+            listOf(
+                navArgument("rutaId") { type = NavType.StringType },
+                navArgument("paradaId") { type = NavType.StringType },
+            ),
+    ) { entrada ->
+        val rutaId = entrada.arguments?.getString("rutaId").orEmpty()
+        val paradaId = entrada.arguments?.getString("paradaId").orEmpty()
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_RUTA)) {
+            EntregaScreen(
+                conductorId = sesion.uid,
+                rutaId = rutaId,
+                paradaId = paradaId,
+                alVolver = { navController.popBackStack() },
+                alTerminar = { navController.popBackStack() },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
     }
+    composable(
+        route = Destinos.ENTREGAS,
+        deepLinks =
+            listOf(
+                navDeepLink { uriPattern = "mikarga://notificacion/HISTORIAL/{entidadId}" },
+            ),
+    ) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.ENTREGAS)) {
+            HistorialEntregasScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(
+        route = Destinos.INCIDENCIAS,
+        deepLinks =
+            listOf(
+                navDeepLink { uriPattern = "mikarga://notificacion/INCIDENCIAS/{entidadId}" },
+            ),
+    ) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.INCIDENCIAS)) {
+            IncidenciasScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.MIS_ENTREGAS) {
+        val storeId = sesion.usuario.storeId
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.MIS_ENTREGAS) && storeId != null) {
+            RecepcionScreen(
+                storeId = storeId,
+                alVolver = { navController.popBackStack() },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.NOTIFICACIONES) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.NOTIFICACIONES)) {
+            NotificacionesScreen(
+                alVolver = { navController.popBackStack() },
+                alAbrir = { pantalla, _ ->
+                    val destino =
+                        when (pantalla) {
+                            PantallaNotificacion.CARGA -> Destinos.MI_CARGA
+                            PantallaNotificacion.RUTA -> Destinos.RECORRIDO
+                            PantallaNotificacion.INCIDENCIAS -> Destinos.INCIDENCIAS
+                            PantallaNotificacion.HISTORIAL -> Destinos.ENTREGAS
+                        }
+                    navController.navigate(destino)
+                },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.REPORTES) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.REPORTES)) {
+            ReportesScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+}
+
+/** Mapeo de secciones del menu a rutas implementadas. */
+private val RUTAS_SECCIONES =
+    mapOf(
+        SeccionMenu.USUARIOS to Destinos.USUARIOS_ADMIN,
+        SeccionMenu.TIENDAS to Destinos.TIENDAS,
+        SeccionMenu.PRODUCTOS to Destinos.PRODUCTOS,
+        SeccionMenu.VEHICULOS to Destinos.VEHICULOS,
+        SeccionMenu.PEDIDOS to Destinos.PEDIDOS,
+        SeccionMenu.CARGAS to Destinos.CARGAS,
+        SeccionMenu.MIS_PEDIDOS to Destinos.MIS_PEDIDOS,
+        SeccionMenu.MI_CARGA to Destinos.MI_CARGA,
+        SeccionMenu.RUTAS to Destinos.RUTA_PREVIEW,
+        SeccionMenu.SUPERVISION to Destinos.SUPERVISION,
+        SeccionMenu.MI_RUTA to Destinos.RECORRIDO,
+        SeccionMenu.PARADAS to Destinos.RECORRIDO,
+        SeccionMenu.ENTREGAS to Destinos.ENTREGAS,
+        SeccionMenu.INCIDENCIAS to Destinos.INCIDENCIAS,
+        SeccionMenu.MIS_ENTREGAS to Destinos.MIS_ENTREGAS,
+        SeccionMenu.NOTIFICACIONES to Destinos.NOTIFICACIONES,
+        SeccionMenu.REPORTES to Destinos.REPORTES,
+    )
+
+private fun rutaDe(seccion: SeccionMenu): String? = RUTAS_SECCIONES[seccion]
 
 /** Defensa en profundidad: un rol sin permiso vuelve al inicio. */
 @Composable

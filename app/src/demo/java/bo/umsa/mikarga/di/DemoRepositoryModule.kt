@@ -2,7 +2,10 @@ package bo.umsa.mikarga.di
 
 import bo.umsa.mikarga.data.fake.FakeAuthRepository
 import bo.umsa.mikarga.data.fake.FakeCargaRepository
+import bo.umsa.mikarga.data.fake.FakeEntregaRepository
 import bo.umsa.mikarga.data.fake.FakeEstablecimientoRepository
+import bo.umsa.mikarga.data.fake.FakeIncidenciaRepository
+import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
 import bo.umsa.mikarga.data.fake.FakePedidoRepository
 import bo.umsa.mikarga.data.fake.FakeProductoRepository
 import bo.umsa.mikarga.data.fake.FakeRutaRepository
@@ -11,9 +14,13 @@ import bo.umsa.mikarga.data.fake.FakeUserRepository
 import bo.umsa.mikarga.data.fake.FakeVehiculoRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
+import bo.umsa.mikarga.data.fake.NotificacionLocalService
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
+import bo.umsa.mikarga.domain.repository.EntregaRepository
 import bo.umsa.mikarga.domain.repository.EstablecimientoRepository
+import bo.umsa.mikarga.domain.repository.IncidenciaRepository
+import bo.umsa.mikarga.domain.repository.NotificacionRepository
 import bo.umsa.mikarga.domain.repository.PedidoRepository
 import bo.umsa.mikarga.domain.repository.ProductoRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
@@ -21,6 +28,7 @@ import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
+import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RelojSistema
 import bo.umsa.mikarga.domain.service.RoutingService
@@ -71,6 +79,22 @@ abstract class DemoRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarSimulacionRepository(impl: FakeSimulacionRepository): SimulacionRepository
+
+    @Binds
+    @Singleton
+    abstract fun enlazarEntregaRepository(impl: FakeEntregaRepository): EntregaRepository
+
+    @Binds
+    @Singleton
+    abstract fun enlazarIncidenciaRepository(impl: FakeIncidenciaRepository): IncidenciaRepository
+
+    @Binds
+    @Singleton
+    abstract fun enlazarNotificacionRepository(impl: FakeNotificacionRepository): NotificacionRepository
+
+    @Binds
+    @Singleton
+    abstract fun enlazarNotificacionService(impl: NotificacionLocalService): NotificationService
 
     @Binds
     @Singleton
