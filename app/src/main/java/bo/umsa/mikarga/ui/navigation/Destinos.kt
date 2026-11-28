@@ -13,4 +13,7 @@ object Destinos {
     const val CARGAS = "cargas"
     const val MIS_PEDIDOS = "mis_pedidos"
     const val MI_CARGA = "mi_carga"
+    const val RUTA_PREVIEW = "ruta_preview"
+    const val RECORRIDO = "recorrido"
+    const val SUPERVISION = "supervision"
 }

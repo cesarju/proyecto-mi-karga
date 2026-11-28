@@ -237,7 +237,7 @@ private fun InicioPanel(
     }
 }
 
-/** Secciones de la fase A1 que ya tienen pantalla propia. */
+/** Secciones que ya tienen pantalla propia en A1 y A2. */
 private fun esSeccionNavegable(
     rol: Rol,
     seccion: SeccionMenu,
@@ -252,6 +252,8 @@ private fun esSeccionNavegable(
                     SeccionMenu.VEHICULOS,
                     SeccionMenu.PEDIDOS,
                     SeccionMenu.CARGAS,
+                    SeccionMenu.RUTAS,
+                    SeccionMenu.SUPERVISION,
                 )
 
         Rol.LOGISTICS ->
@@ -262,9 +264,11 @@ private fun esSeccionNavegable(
                     SeccionMenu.VEHICULOS,
                     SeccionMenu.PEDIDOS,
                     SeccionMenu.CARGAS,
+                    SeccionMenu.RUTAS,
+                    SeccionMenu.SUPERVISION,
                 )
 
-        Rol.DRIVER -> seccion == SeccionMenu.MI_CARGA
+        Rol.DRIVER -> seccion == SeccionMenu.MI_CARGA || seccion == SeccionMenu.MI_RUTA
         Rol.STORE -> seccion == SeccionMenu.MIS_PEDIDOS
     }
 
@@ -277,7 +281,7 @@ private fun iconoSeccion(seccion: SeccionMenu): ImageVector =
         SeccionMenu.VEHICULOS -> Icons.Outlined.LocalShipping
         SeccionMenu.PEDIDOS, SeccionMenu.MIS_PEDIDOS -> Icons.Outlined.ReceiptLong
         SeccionMenu.CARGAS, SeccionMenu.MI_CARGA -> Icons.Outlined.Work
-        SeccionMenu.RUTAS, SeccionMenu.MI_RUTA -> Icons.Outlined.Route
+        SeccionMenu.RUTAS, SeccionMenu.SUPERVISION, SeccionMenu.MI_RUTA -> Icons.Outlined.Route
         SeccionMenu.POSICIONES -> Icons.Outlined.Place
         SeccionMenu.PARADAS -> Icons.Outlined.PinDrop
         SeccionMenu.ENTREGAS, SeccionMenu.MIS_ENTREGAS -> Icons.Outlined.AssignmentTurnedIn

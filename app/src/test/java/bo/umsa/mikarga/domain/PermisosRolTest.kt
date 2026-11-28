@@ -35,6 +35,14 @@ class PermisosRolTest {
     }
 
     @Test
+    fun `supervision es visible solo para logistica y administrador`() {
+        assertTrue(PermisosRol.tieneSeccion(Rol.ADMIN, SeccionMenu.SUPERVISION))
+        assertTrue(PermisosRol.tieneSeccion(Rol.LOGISTICS, SeccionMenu.SUPERVISION))
+        assertFalse(PermisosRol.tieneSeccion(Rol.DRIVER, SeccionMenu.SUPERVISION))
+        assertFalse(PermisosRol.tieneSeccion(Rol.STORE, SeccionMenu.SUPERVISION))
+    }
+
+    @Test
     fun `driver ve solo su operacion`() {
         val secciones = PermisosRol.secciones(Rol.DRIVER)
 

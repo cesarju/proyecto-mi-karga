@@ -6,10 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import bo.umsa.mikarga.domain.model.PermisosRol
+import bo.umsa.mikarga.domain.model.Rol
 import bo.umsa.mikarga.domain.model.SeccionMenu
 import bo.umsa.mikarga.domain.model.Sesion
 import bo.umsa.mikarga.ui.screens.adminusers.AdminUsersScreen
@@ -21,9 +23,12 @@ import bo.umsa.mikarga.ui.screens.login.LoginScreen
 import bo.umsa.mikarga.ui.screens.micarga.MiCargaScreen
 import bo.umsa.mikarga.ui.screens.pedidos.PedidosScreen
 import bo.umsa.mikarga.ui.screens.productos.ProductosScreen
+import bo.umsa.mikarga.ui.screens.rutas.PreviewRutaScreen
+import bo.umsa.mikarga.ui.screens.rutas.RecorridoScreen
 import bo.umsa.mikarga.ui.screens.session.EstadoSesion
 import bo.umsa.mikarga.ui.screens.session.SessionViewModel
 import bo.umsa.mikarga.ui.screens.splash.SplashScreen
+import bo.umsa.mikarga.ui.screens.supervision.SupervisionScreen
 import bo.umsa.mikarga.ui.screens.vehiculos.VehiculosScreen
 
 /**
@@ -169,6 +174,39 @@ private fun AppNavHost(
                 VolverSiNoAutorizado(navController)
             }
         }
+        a2Destinations(navController, sesion, rol)
+    }
+}
+
+/** Destinos incorporados en la fase A2, agrupados para mantener el grafo legible. */
+private fun NavGraphBuilder.a2Destinations(
+    navController: NavController,
+    sesion: Sesion,
+    rol: Rol,
+) {
+    composable(Destinos.RUTA_PREVIEW) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.RUTAS)) {
+            PreviewRutaScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.RECORRIDO) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_RUTA)) {
+            RecorridoScreen(
+                conductorId = sesion.uid,
+                alVolver = { navController.popBackStack() },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.SUPERVISION) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.SUPERVISION)) {
+            SupervisionScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
     }
 }
 
@@ -183,6 +221,9 @@ private fun rutaDe(seccion: SeccionMenu): String? =
         SeccionMenu.CARGAS -> Destinos.CARGAS
         SeccionMenu.MIS_PEDIDOS -> Destinos.MIS_PEDIDOS
         SeccionMenu.MI_CARGA -> Destinos.MI_CARGA
+        SeccionMenu.RUTAS -> Destinos.RUTA_PREVIEW
+        SeccionMenu.SUPERVISION -> Destinos.SUPERVISION
+        SeccionMenu.MI_RUTA -> Destinos.RECORRIDO
         else -> null
     }
 
