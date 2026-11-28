@@ -29,6 +29,8 @@ import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.AnaliticaEventosVacio
 import bo.umsa.mikarga.domain.service.NavegacionService
 import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.RastreoGps
@@ -129,4 +131,8 @@ abstract class DemoRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarTemporizador(impl: TemporizadorCorrutinas): TemporizadorSimulacion
+
+    @Binds
+    @Singleton
+    abstract fun enlazarAnalitica(impl: AnaliticaEventosVacio): AnaliticaEventos
 }

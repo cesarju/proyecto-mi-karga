@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bo.umsa.mikarga.domain.model.ErrorDominio
 import bo.umsa.mikarga.domain.model.NotificacionApp
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.AnaliticaEventosVacio
+import bo.umsa.mikarga.domain.service.EventosAnalitica
 import bo.umsa.mikarga.domain.usecase.MarcarNotificacionLeidaUseCase
 import bo.umsa.mikarga.domain.usecase.ObservarNotificacionesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +31,7 @@ class NotificacionesViewModel
     constructor(
         private val observarNotificaciones: ObservarNotificacionesUseCase,
         private val marcarNotificacionLeida: MarcarNotificacionLeidaUseCase,
+        private val analitica: AnaliticaEventos = AnaliticaEventosVacio(),
     ) : ViewModel() {
         private val _estado = MutableStateFlow(NotificacionesUiState())
         val estado: StateFlow<NotificacionesUiState> = _estado.asStateFlow()
@@ -62,6 +66,19 @@ class NotificacionesViewModel
                     _estado.update { it.copy(error = e.message) }
                 }
             }
+        }
+
+        /** Registra la apertura de un aviso desde la bandeja in-app. */
+        fun registrarApertura(notificacion: NotificacionApp) {
+            analitica.registrarEvento(
+                EventosAnalitica.NOTIFICACION_ABIERTA,
+                mapOf(
+                    "notificacion_id" to notificacion.id,
+                    "tipo" to notificacion.tipo.name,
+                    "pantalla" to notificacion.pantalla.name,
+                    "origen" to "bandeja",
+                ),
+            )
         }
 
         fun limpiarError() {

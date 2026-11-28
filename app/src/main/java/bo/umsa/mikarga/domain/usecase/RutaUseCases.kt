@@ -26,6 +26,9 @@ import bo.umsa.mikarga.domain.repository.PedidoRepository
 import bo.umsa.mikarga.domain.repository.PosicionRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.AnaliticaEventosVacio
+import bo.umsa.mikarga.domain.service.EventosAnalitica
 import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RemoteRoutingService
@@ -104,6 +107,7 @@ class IniciarRecorridoUseCase
         private val cargas: CargaRepository,
         private val calcularRuta: CalcularRutaUseCase,
         private val cambiarEstado: CambiarEstadoCargaUseCase,
+        private val analitica: AnaliticaEventos = AnaliticaEventosVacio(),
     ) {
         suspend operator fun invoke(
             cargaId: String,
@@ -115,6 +119,10 @@ class IniciarRecorridoUseCase
             validarAsignacion(carga, conductorId)
             val ruta = calcularRuta(cargaId)
             cambiarEstado(cargaId, EstadoCarga.IN_TRANSIT)
+            analitica.registrarEvento(
+                EventosAnalitica.RUTA_INICIADA,
+                mapOf("carga_id" to cargaId, "conductor_id" to conductorId),
+            )
             return ruta
         }
 
@@ -153,6 +161,7 @@ class MarcarParadaEntregadaUseCase
     }
 
 /** Recalcula midiendo el tiempo de computo; la alternativa se calcula aparte. */
+@Suppress("LongParameterList")
 class RecalcularRutaUseCase
     @Inject
     constructor(
@@ -160,6 +169,7 @@ class RecalcularRutaUseCase
         private val remoto: RemoteRoutingService,
         private val reloj: Reloj,
         private val notificador: NotificationService,
+        private val analitica: AnaliticaEventos = AnaliticaEventosVacio(),
     ) {
         suspend operator fun invoke(
             ruta: Ruta,
@@ -230,6 +240,14 @@ class RecalcularRutaUseCase
                     pantalla = PantallaNotificacion.RUTA,
                     entidadId = recalculada.cargaId,
                     creadaEnEpochSegundos = reloj.ahoraEpochSegundos(),
+                ),
+            )
+            analitica.registrarEvento(
+                EventosAnalitica.RECALCULO_RECIBIDO,
+                mapOf(
+                    "ruta_id" to recalculada.id,
+                    "motivo" to motivo.name,
+                    "cumple_objetivo" to resultado.cumpleObjetivo.toString(),
                 ),
             )
             return resultado

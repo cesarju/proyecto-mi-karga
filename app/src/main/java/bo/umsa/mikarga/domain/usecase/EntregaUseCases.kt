@@ -24,7 +24,10 @@ import bo.umsa.mikarga.domain.repository.EstablecimientoRepository
 import bo.umsa.mikarga.domain.repository.PedidoRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.AnaliticaEventosVacio
 import bo.umsa.mikarga.domain.service.EntregaRemota
+import bo.umsa.mikarga.domain.service.EventosAnalitica
 import bo.umsa.mikarga.domain.service.HistorialEntregasRemoto
 import bo.umsa.mikarga.domain.service.HistorialEntregasRemotoVacio
 import bo.umsa.mikarga.domain.service.Reloj
@@ -126,6 +129,7 @@ class RegistrarEntregaUseCase
         private val registrarIncidencia: RegistrarIncidenciaUseCase,
         private val cambiarEstadoCarga: CambiarEstadoCargaUseCase,
         private val reloj: Reloj,
+        private val analitica: AnaliticaEventos = AnaliticaEventosVacio(),
     ) {
         suspend operator fun invoke(
             conductorId: String,
@@ -149,6 +153,17 @@ class RegistrarEntregaUseCase
                 rutas.guardar(
                     ruta.copy(paradas = marcarEntregada(ruta.paradas, parada.id)),
                 )
+            // Unico punto de emision de parada_completada: la simulacion de GPS
+            // marca paradas sin pasar por el cierre formal de la entrega.
+            analitica.registrarEvento(
+                EventosAnalitica.PARADA_COMPLETADA,
+                mapOf(
+                    "carga_id" to carga.id,
+                    "ruta_id" to ruta.id,
+                    "parada_id" to parada.id,
+                    "resultado" to resultado.name,
+                ),
+            )
 
             val resultadoIncidencia =
                 solicitud.incidencia?.let { incidencia ->
@@ -185,6 +200,10 @@ class RegistrarEntregaUseCase
             val cargaCompletada = rutaEntregada.pendientes.isEmpty()
             if (cargaCompletada) {
                 cambiarEstadoCarga(carga.id, EstadoCarga.COMPLETED)
+                analitica.registrarEvento(
+                    EventosAnalitica.RUTA_FINALIZADA,
+                    mapOf("carga_id" to carga.id, "ruta_id" to ruta.id),
+                )
             }
             return ResultadoRegistroEntrega(
                 entrega = entrega,

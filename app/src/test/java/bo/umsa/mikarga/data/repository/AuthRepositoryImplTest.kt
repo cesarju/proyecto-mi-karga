@@ -158,7 +158,7 @@ class AuthRepositoryImplTest {
             return error
         }
         org.junit.Assert.fail("Se esperaba ErrorDominio con codigo $codigo")
-        throw IllegalStateException("Codigo inalcanzable")
+        error("Codigo inalcanzable")
     }
 
     private fun sesionFirebase(uid: String) =

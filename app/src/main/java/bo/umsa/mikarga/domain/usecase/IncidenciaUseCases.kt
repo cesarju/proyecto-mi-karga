@@ -12,6 +12,9 @@ import bo.umsa.mikarga.domain.model.TipoIncidencia
 import bo.umsa.mikarga.domain.model.TipoNotificacion
 import bo.umsa.mikarga.domain.repository.IncidenciaRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.AnaliticaEventosVacio
+import bo.umsa.mikarga.domain.service.EventosAnalitica
 import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.Reloj
 import javax.inject.Inject
@@ -44,6 +47,7 @@ class RegistrarIncidenciaUseCase
         private val recalcular: RecalcularRutaUseCase,
         private val notificador: NotificationService,
         private val reloj: Reloj,
+        private val analitica: AnaliticaEventos = AnaliticaEventosVacio(),
     ) {
         suspend operator fun invoke(
             cargaId: String,
@@ -79,6 +83,15 @@ class RegistrarIncidenciaUseCase
                     longitud = posicion?.longitud,
                 )
             val guardada = incidencias.guardar(incidencia)
+            analitica.registrarEvento(
+                EventosAnalitica.INCIDENCIA_REGISTRADA,
+                mapOf(
+                    "incidencia_id" to guardada.id,
+                    "carga_id" to cargaId,
+                    "tipo" to tipo.name,
+                    "severidad" to severidad.name,
+                ),
+            )
             notificador.mostrar(
                 NotificacionApp(
                     id = "not-inc-${guardada.id}",

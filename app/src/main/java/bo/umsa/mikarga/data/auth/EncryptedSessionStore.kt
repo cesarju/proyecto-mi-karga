@@ -23,12 +23,23 @@ import javax.inject.Singleton
  */
 @Singleton
 class EncryptedSessionStore
-    @Inject
-    constructor(
-        @ApplicationContext context: Context,
+    private constructor(
+        private val crearPreferencias: () -> SharedPreferences,
         private val json: Json,
     ) : SessionStore {
-        private val preferencias: SharedPreferences by lazy { crearPreferencias(context.applicationContext) }
+        @Inject
+        constructor(
+            @ApplicationContext context: Context,
+            json: Json,
+        ) : this({ crearPreferenciasAndroid(context.applicationContext) }, json)
+
+        // Costura de prueba: SharedPreferences en memoria sin Android Keystore.
+        internal constructor(
+            preferencias: SharedPreferences,
+            json: Json,
+        ) : this({ preferencias }, json)
+
+        private val preferencias: SharedPreferences by lazy { crearPreferencias() }
 
         @Volatile
         private var cache: Sesion? = null
@@ -73,30 +84,30 @@ class EncryptedSessionStore
             }
         }
 
-        private fun crearPreferencias(contexto: Context): SharedPreferences =
-            try {
-                val masterKey =
-                    MasterKey
-                        .Builder(contexto)
-                        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                        .build()
-                EncryptedSharedPreferences.create(
-                    contexto,
-                    NOMBRE_ARCHIVO,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-                )
-            } catch (e: GeneralSecurityException) {
-                Timber.e(e, "No se pudo abrir el almacenamiento cifrado de sesion")
-                throw e
-            } catch (e: IOException) {
-                Timber.e(e, "No se pudo abrir el almacenamiento cifrado de sesion")
-                throw e
-            }
-
         private companion object {
             const val NOMBRE_ARCHIVO = "mikarga_sesion_cifrada"
             const val CLAVE_SESION = "sesion"
+
+            fun crearPreferenciasAndroid(contexto: Context): SharedPreferences =
+                try {
+                    val masterKey =
+                        MasterKey
+                            .Builder(contexto)
+                            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                            .build()
+                    EncryptedSharedPreferences.create(
+                        contexto,
+                        NOMBRE_ARCHIVO,
+                        masterKey,
+                        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+                    )
+                } catch (e: GeneralSecurityException) {
+                    Timber.e(e, "No se pudo abrir el almacenamiento cifrado de sesion")
+                    throw e
+                } catch (e: IOException) {
+                    Timber.e(e, "No se pudo abrir el almacenamiento cifrado de sesion")
+                    throw e
+                }
         }
     }

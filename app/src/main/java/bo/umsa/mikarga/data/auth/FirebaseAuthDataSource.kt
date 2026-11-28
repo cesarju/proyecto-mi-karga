@@ -37,6 +37,18 @@ class FirebaseAuthDataSource
         private val api: FirebaseAuthApi,
         private val json: Json,
     ) {
+        // Costura de prueba: permite inyectar una clave sin depender de
+        // BuildConfig/local.properties en las pruebas unitarias.
+        private var clavePrueba: String? = null
+
+        internal constructor(
+            api: FirebaseAuthApi,
+            json: Json,
+            clavePrueba: String,
+        ) : this(api, json) {
+            this.clavePrueba = clavePrueba
+        }
+
         @Suppress("ThrowsCount") // Mapea por separado errores HTTP, de red y respuestas incompletas.
         suspend fun iniciarSesion(
             email: String,
@@ -127,7 +139,7 @@ class FirebaseAuthDataSource
         }
 
         private fun requireApiKey(): String {
-            val apiKey = BuildConfig.FIREBASE_API_KEY.trim()
+            val apiKey = (clavePrueba ?: BuildConfig.FIREBASE_API_KEY).trim()
             if (apiKey.isEmpty()) {
                 throw ErrorDominio(
                     CodigoError.SERVIDOR,

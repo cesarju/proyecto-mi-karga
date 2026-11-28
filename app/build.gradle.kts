@@ -28,6 +28,32 @@ val localProperties =
 
 fun claveLocal(nombre: String): String = localProperties.getProperty(nombre, "").trim()
 
+/**
+ * Secreto de firma: primero variable de entorno, luego local.properties.
+ * Nunca se guarda un valor por defecto para password/alias.
+ */
+fun secretoFirma(nombre: String): String = System.getenv(nombre)?.trim().takeUnless { it.isNullOrEmpty() } ?: claveLocal(nombre)
+
+/**
+ * Ruta del keystore. Acepta KEYSTORE_PATH y KEYSTORE_FILE (el primero no vacio
+ * gana) para ser compatible con el workflow de release, y por ultimo
+ * local.properties. Si no hay nada, se usa signing/mikarga-release.jks.
+ */
+fun rutaKeystore(): String =
+    listOf(
+        System.getenv("KEYSTORE_PATH").orEmpty(),
+        System.getenv("KEYSTORE_FILE").orEmpty(),
+        claveLocal("KEYSTORE_PATH"),
+        claveLocal("KEYSTORE_FILE"),
+    ).firstOrNull { it.isNotBlank() }?.trim() ?: "signing/mikarga-release.jks"
+
+val archivoKeystore = rootProject.file(rutaKeystore())
+val passwordKeystore = secretoFirma("KEYSTORE_PASSWORD")
+val aliasClave = secretoFirma("KEY_ALIAS")
+val passwordClave = secretoFirma("KEY_PASSWORD")
+// Sin keystore o sin credenciales el build sigue funcionando y produce un APK sin firmar.
+val hayFirma = archivoKeystore.exists() && passwordKeystore.isNotBlank() && aliasClave.isNotBlank() && passwordClave.isNotBlank()
+
 val supabaseUrl: String = claveLocal("SUPABASE_URL")
 val supabaseAnonKey: String = claveLocal("SUPABASE_ANON_KEY")
 val mapsApiKey: String = claveLocal("MAPS_API_KEY")
@@ -50,9 +76,28 @@ val supabaseUrlProduccion: String = claveEntorno("SUPABASE_URL", "PRODUCTION")
 val supabaseAnonKeyProduccion: String = claveEntorno("SUPABASE_ANON_KEY", "PRODUCTION")
 val firebaseApiKeyProduccion: String = claveEntorno("FIREBASE_API_KEY", "PRODUCTION")
 
+// Solo se aplican los plugins de Google cuando el archivo de configuracion
+// esta presente. En local (sin google-services.json) Firebase se inicia desde
+// BuildConfig y el build no depende de secretos versionados.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "bo.umsa.mikarga"
     compileSdk = 36
+
+    if (hayFirma) {
+        signingConfigs {
+            create("release") {
+                storeFile = archivoKeystore
+                storePassword = passwordKeystore
+                keyAlias = aliasClave
+                keyPassword = passwordClave
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "bo.umsa.mikarga"
@@ -61,7 +106,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Hilt necesita una Application de pruebas para las pruebas instrumentadas.
+        testInstrumentationRunner = "bo.umsa.mikarga.MiKargaTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -103,6 +149,11 @@ android {
             // las implementaciones simuladas del prototipo sin tocar demo.
             java.srcDirs("src/full/java", "src/demo/java/bo/umsa/mikarga/data/fake")
         }
+        getByName("testFull") {
+            // Las pruebas del dominio compartido se ejecutan tambien en full:
+            // los fakes del prototipo ya forman parte del classpath de full.
+            java.srcDirs("src/testFull/java", "src/testDemo/java")
+        }
     }
 
     buildTypes {
@@ -119,12 +170,16 @@ android {
             matchingFallbacks += listOf("debug")
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 + eliminacion de recursos en produccion.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hayFirma) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
             // Las compilaciones release usan el entorno de produccion.
             buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlProduccion\"")
@@ -191,9 +246,15 @@ detekt {
 }
 
 // ---------------------------------------------------------------------------
-// Cobertura: JaCoCo (minimo 80 % en domain y data).
-// La verificacion esta configurada pero no rompe el build todavia
-// (ignoreFailures = true) porque el esqueleto aun no tiene cobertura real.
+// Cobertura: JaCoCo obligatorio (minimo 80 % en domain y data) para demo y full.
+//
+// Exclusiones explicitas: no son logica de negocio y deprimirian el porcentaje.
+//  - **/fake/**         : dobles de prueba del prototipo (compilados tambien en full)
+//  - **/model/**, **/dto/**, **/*Entity* : poses de datos sin comportamiento
+//  - **/*Dao*           : interfaces Room sin codigo propio
+//  - BuildConfig/R/Hilt/Room generados y clases sinteticas de Kotlin
+// NO se excluyen casos de uso, reglas, repositorios, servicios, sincronizacion,
+// autenticacion ni mappers.
 // ---------------------------------------------------------------------------
 tasks.withType<Test>().configureEach {
     extensions.configure<JacocoTaskExtension> {
@@ -206,24 +267,34 @@ fun clasesDeDominioYDatos(variante: String) =
     fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/$variante")) {
         include("bo/umsa/mikarga/domain/**")
         include("bo/umsa/mikarga/data/**")
+        exclude("**/fake/**")
+        exclude("**/model/**")
+        exclude("**/dto/**")
+        exclude("**/*Entity.class", "**/*Entity\$*.class")
+        exclude("**/*Dao.class", "**/*Dao\$*.class")
         exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.*")
         exclude("**/*_Hilt*.class", "**/Hilt_*.class", "**/*_Factory.class", "**/*_MembersInjector.class")
         exclude("**/*_Impl*.class", "**/*\$*\$*.class")
+        // Envoltorios generados por Kotlin para argumentos por defecto de interfaces.
+        exclude("**/*\$DefaultImpls.class")
     }
 
 val directorioClasesDebug = clasesDeDominioYDatos("demoDebug")
 val directorioClasesFull = clasesDeDominioYDatos("fullDebug")
+val fuentesDemo = files("src/main/java", "src/demo/java")
+val fuentesFull = files("src/main/java", "src/full/java", "src/demo/java/bo/umsa/mikarga/data/fake")
+val limiteCobertura = "0.80".toBigDecimal()
 
 tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
     group = "verification"
-    description = "Genera el reporte de cobertura de las pruebas unitarias de debug."
+    description = "Genera el reporte de cobertura de las pruebas unitarias de demoDebug."
     dependsOn("testDemoDebugUnitTest")
     reports {
         xml.required.set(true)
         html.required.set(true)
     }
     classDirectories.setFrom(directorioClasesDebug)
-    sourceDirectories.setFrom(files("src/main/java"))
+    sourceDirectories.setFrom(fuentesDemo)
     executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDemoDebugUnitTest.exec")))
 }
 
@@ -236,24 +307,37 @@ tasks.register<JacocoReport>("jacocoFullDebugUnitTestReport") {
         html.required.set(true)
     }
     classDirectories.setFrom(directorioClasesFull)
-    sourceDirectories.setFrom(files("src/main/java", "src/full/java"))
+    sourceDirectories.setFrom(fuentesFull)
     executionData.setFrom(file(layout.buildDirectory.file("jacoco/testFullDebugUnitTest.exec")))
 }
 
 tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     group = "verification"
-    description = "Verifica la cobertura minima del 80 % en domain y data."
+    description = "Verifica la cobertura minima del 80 % en domain y data (demoDebug)."
     dependsOn("testDemoDebugUnitTest")
-    // Aun no existe cobertura funcional: la tarea solo se ejecuta si se pide
-    // explicitamente con -PenableCoverageVerification, para no romper el build.
-    onlyIf { project.hasProperty("enableCoverageVerification") }
     classDirectories.setFrom(directorioClasesDebug)
-    sourceDirectories.setFrom(files("src/main/java"))
+    sourceDirectories.setFrom(fuentesDemo)
     executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDemoDebugUnitTest.exec")))
     violationRules {
         rule {
             limit {
-                minimum = "0.80".toBigDecimal()
+                minimum = limiteCobertura
+            }
+        }
+    }
+}
+
+tasks.register<JacocoCoverageVerification>("jacocoFullDebugUnitTestCoverageVerification") {
+    group = "verification"
+    description = "Verifica la cobertura minima del 80 % en domain y data (fullDebug)."
+    dependsOn("testFullDebugUnitTest")
+    classDirectories.setFrom(directorioClasesFull)
+    sourceDirectories.setFrom(fuentesFull)
+    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testFullDebugUnitTest.exec")))
+    violationRules {
+        rule {
+            limit {
+                minimum = limiteCobertura
             }
         }
     }
@@ -277,6 +361,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.maps.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Hilt
     implementation(libs.hilt.android)
@@ -294,9 +379,14 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
-    // GPS y FCM reales solo en el flavor full (demo conserva el simulador local)
+    // GPS, FCM, Analytics y Crashlytics reales solo en el flavor full.
+    // Analytics/Crashlytics se inicializan manualmente desde BuildConfig cuando
+    // no hay google-services.json (ver InicializadorServiciosImpl).
     add("fullImplementation", libs.play.services.location)
     add("fullImplementation", libs.firebase.messaging)
+    add("fullImplementation", platform(libs.firebase.bom))
+    add("fullImplementation", libs.firebase.analytics)
+    add("fullImplementation", libs.firebase.crashlytics)
 
     // Red
     implementation(libs.retrofit)
@@ -318,4 +408,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
 }

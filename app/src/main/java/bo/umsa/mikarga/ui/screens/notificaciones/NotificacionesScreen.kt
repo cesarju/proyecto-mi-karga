@@ -73,6 +73,7 @@ fun NotificacionesScreen(
                                 notificacion = notificacion,
                                 alAbrir = {
                                     viewModel.marcarLeida(notificacion.id)
+                                    viewModel.registrarApertura(notificacion)
                                     alAbrir(notificacion.pantalla, notificacion.entidadId)
                                 },
                             )

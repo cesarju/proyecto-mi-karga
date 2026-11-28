@@ -1,5 +1,6 @@
 package bo.umsa.mikarga.di
 
+import bo.umsa.mikarga.data.analytics.FirebaseAnaliticaEventos
 import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
 import bo.umsa.mikarga.data.fake.FakeRutaRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
@@ -35,6 +36,7 @@ import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
 import bo.umsa.mikarga.domain.service.CompresorEvidencias
 import bo.umsa.mikarga.domain.service.GestorTokensPush
 import bo.umsa.mikarga.domain.service.HistorialEntregasRemoto
@@ -171,4 +173,8 @@ abstract class FullRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarInicializador(impl: InicializadorServiciosImpl): InicializadorServicios
+
+    @Binds
+    @Singleton
+    abstract fun enlazarAnalitica(impl: FirebaseAnaliticaEventos): AnaliticaEventos
 }

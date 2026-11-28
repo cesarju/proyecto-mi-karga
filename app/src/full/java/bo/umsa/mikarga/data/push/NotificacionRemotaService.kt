@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import bo.umsa.mikarga.domain.model.NotificacionApp
 import bo.umsa.mikarga.domain.repository.NotificacionRepository
+import bo.umsa.mikarga.domain.service.AnaliticaEventos
+import bo.umsa.mikarga.domain.service.EventosAnalitica
 import bo.umsa.mikarga.domain.service.NotificationService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -24,6 +26,7 @@ class NotificacionRemotaService
     constructor(
         @param:ApplicationContext private val context: Context,
         private val repositorio: NotificacionRepository,
+        private val analitica: AnaliticaEventos,
     ) : NotificationService {
         override suspend fun mostrar(notificacion: NotificacionApp) {
             repositorio.guardar(notificacion)
@@ -37,6 +40,15 @@ class NotificacionRemotaService
                     ),
                 ).setPackage(context.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            analitica.registrarEvento(
+                EventosAnalitica.NOTIFICACION_ABIERTA,
+                mapOf(
+                    "notificacion_id" to notificacion.id,
+                    "tipo" to notificacion.tipo.name,
+                    "pantalla" to notificacion.pantalla.name,
+                    "origen" to "bandeja_sistema",
+                ),
+            )
             val pendiente =
                 PendingIntent.getActivity(
                     context,
