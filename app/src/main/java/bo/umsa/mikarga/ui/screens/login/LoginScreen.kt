@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import bo.umsa.mikarga.BuildConfig
 import bo.umsa.mikarga.ui.theme.MiKargaTheme
 
 /** Pantalla de inicio de sesion con correo o nombre de usuario. */
@@ -99,6 +100,16 @@ private fun LoginContent(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp, bottom = 20.dp),
         )
+
+        if (BuildConfig.FLAVOR == "demo") {
+            Text(
+                text = "Demo: admin, logistica, jquispe o tienda_sopocachi. Cualquier contrasena no vacia.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            )
+        }
 
         OutlinedTextField(
             value = estado.identificador,

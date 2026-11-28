@@ -5,18 +5,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import bo.umsa.mikarga.domain.model.PermisosRol
+import bo.umsa.mikarga.domain.model.SeccionMenu
 import bo.umsa.mikarga.domain.model.Sesion
 import bo.umsa.mikarga.ui.screens.adminusers.AdminUsersScreen
+import bo.umsa.mikarga.ui.screens.cargas.CargasScreen
+import bo.umsa.mikarga.ui.screens.establecimientos.EstablecimientosScreen
 import bo.umsa.mikarga.ui.screens.forgot.ForgotPasswordScreen
 import bo.umsa.mikarga.ui.screens.home.RoleHomeScreen
 import bo.umsa.mikarga.ui.screens.login.LoginScreen
+import bo.umsa.mikarga.ui.screens.micarga.MiCargaScreen
+import bo.umsa.mikarga.ui.screens.pedidos.PedidosScreen
+import bo.umsa.mikarga.ui.screens.productos.ProductosScreen
 import bo.umsa.mikarga.ui.screens.session.EstadoSesion
 import bo.umsa.mikarga.ui.screens.session.SessionViewModel
 import bo.umsa.mikarga.ui.screens.splash.SplashScreen
+import bo.umsa.mikarga.ui.screens.vehiculos.VehiculosScreen
 
 /**
  * Grafo principal. La sesion decide que flujo se muestra: splash mientras se
@@ -63,7 +71,7 @@ private fun AppNavHost(
     alCerrarSesion: () -> Unit,
 ) {
     val navController = rememberNavController()
-    val puedeGestionarUsuarios = PermisosRol.puedeGestionarUsuarios(sesion.usuario.rol)
+    val rol = sesion.usuario.rol
 
     NavHost(
         navController = navController,
@@ -73,23 +81,113 @@ private fun AppNavHost(
             RoleHomeScreen(
                 sesion = sesion,
                 alCerrarSesion = alCerrarSesion,
-                alAbrirUsuarios = {
-                    if (puedeGestionarUsuarios) {
-                        navController.navigate(Destinos.USUARIOS_ADMIN)
+                alAbrirSeccion = { seccion ->
+                    val ruta = rutaDe(seccion)
+                    if (ruta != null && PermisosRol.tieneSeccion(rol, seccion)) {
+                        navController.navigate(ruta)
                     }
                 },
             )
         }
         composable(Destinos.USUARIOS_ADMIN) {
-            if (puedeGestionarUsuarios) {
+            if (PermisosRol.puedeGestionarUsuarios(rol)) {
                 AdminUsersScreen(
                     uidActual = sesion.uid,
                     alVolver = { navController.popBackStack() },
                 )
             } else {
-                // Defensa en profundidad: un usuario sin rol admin nunca ve la pantalla.
-                LaunchedEffect(Unit) { navController.popBackStack() }
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.TIENDAS) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.TIENDAS)) {
+                EstablecimientosScreen(
+                    alVolver = { navController.popBackStack() },
+                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.TIENDAS),
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.PRODUCTOS) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.PRODUCTOS)) {
+                ProductosScreen(
+                    alVolver = { navController.popBackStack() },
+                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.PRODUCTOS),
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.VEHICULOS) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.VEHICULOS)) {
+                VehiculosScreen(
+                    alVolver = { navController.popBackStack() },
+                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.VEHICULOS),
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.PEDIDOS) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.PEDIDOS)) {
+                PedidosScreen(
+                    alVolver = { navController.popBackStack() },
+                    storeId = null,
+                    esTienda = false,
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.CARGAS) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.CARGAS)) {
+                CargasScreen(alVolver = { navController.popBackStack() })
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.MIS_PEDIDOS) {
+            val storeId = sesion.usuario.storeId
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.MIS_PEDIDOS) && storeId != null) {
+                PedidosScreen(
+                    alVolver = { navController.popBackStack() },
+                    storeId = storeId,
+                    esTienda = true,
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
+            }
+        }
+        composable(Destinos.MI_CARGA) {
+            if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_CARGA)) {
+                MiCargaScreen(
+                    conductorId = sesion.uid,
+                    alVolver = { navController.popBackStack() },
+                )
+            } else {
+                VolverSiNoAutorizado(navController)
             }
         }
     }
+}
+
+/** Mapeo de secciones del menu a rutas implementadas. */
+private fun rutaDe(seccion: SeccionMenu): String? =
+    when (seccion) {
+        SeccionMenu.USUARIOS -> Destinos.USUARIOS_ADMIN
+        SeccionMenu.TIENDAS -> Destinos.TIENDAS
+        SeccionMenu.PRODUCTOS -> Destinos.PRODUCTOS
+        SeccionMenu.VEHICULOS -> Destinos.VEHICULOS
+        SeccionMenu.PEDIDOS -> Destinos.PEDIDOS
+        SeccionMenu.CARGAS -> Destinos.CARGAS
+        SeccionMenu.MIS_PEDIDOS -> Destinos.MIS_PEDIDOS
+        SeccionMenu.MI_CARGA -> Destinos.MI_CARGA
+        else -> null
+    }
+
+/** Defensa en profundidad: un rol sin permiso vuelve al inicio. */
+@Composable
+private fun VolverSiNoAutorizado(navController: NavController) {
+    LaunchedEffect(Unit) { navController.popBackStack() }
 }

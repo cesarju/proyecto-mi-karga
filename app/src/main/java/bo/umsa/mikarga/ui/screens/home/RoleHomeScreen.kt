@@ -69,14 +69,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Inicio por rol: menu lateral con las secciones permitidas y contenido de la
- * seccion seleccionada (placeholder en esta fase).
+ * seccion seleccionada. Las secciones implementadas se abren como pantallas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleHomeScreen(
     sesion: Sesion,
     alCerrarSesion: () -> Unit,
-    alAbrirUsuarios: () -> Unit,
+    alAbrirSeccion: (SeccionMenu) -> Unit,
 ) {
     val secciones = remember(sesion.usuario.rol) { PermisosRol.secciones(sesion.usuario.rol) }
     var seleccionNombre by rememberSaveable { mutableStateOf(SeccionMenu.INICIO.name) }
@@ -97,8 +97,8 @@ fun RoleHomeScreen(
                         selected = seleccion == seccion,
                         onClick = {
                             scope.launch { drawerState.close() }
-                            if (seccion == SeccionMenu.USUARIOS && PermisosRol.puedeGestionarUsuarios(sesion.usuario.rol)) {
-                                alAbrirUsuarios()
+                            if (esSeccionNavegable(sesion.usuario.rol, seccion)) {
+                                alAbrirSeccion(seccion)
                             } else {
                                 seleccionNombre = seccion.name
                             }
@@ -237,6 +237,37 @@ private fun InicioPanel(
     }
 }
 
+/** Secciones de la fase A1 que ya tienen pantalla propia. */
+private fun esSeccionNavegable(
+    rol: Rol,
+    seccion: SeccionMenu,
+): Boolean =
+    when (rol) {
+        Rol.ADMIN ->
+            seccion in
+                setOf(
+                    SeccionMenu.USUARIOS,
+                    SeccionMenu.TIENDAS,
+                    SeccionMenu.PRODUCTOS,
+                    SeccionMenu.VEHICULOS,
+                    SeccionMenu.PEDIDOS,
+                    SeccionMenu.CARGAS,
+                )
+
+        Rol.LOGISTICS ->
+            seccion in
+                setOf(
+                    SeccionMenu.TIENDAS,
+                    SeccionMenu.PRODUCTOS,
+                    SeccionMenu.VEHICULOS,
+                    SeccionMenu.PEDIDOS,
+                    SeccionMenu.CARGAS,
+                )
+
+        Rol.DRIVER -> seccion == SeccionMenu.MI_CARGA
+        Rol.STORE -> seccion == SeccionMenu.MIS_PEDIDOS
+    }
+
 private fun iconoSeccion(seccion: SeccionMenu): ImageVector =
     when (seccion) {
         SeccionMenu.INICIO -> Icons.Outlined.Home
@@ -274,7 +305,7 @@ private fun RoleHomePreview() {
                         ),
                 ),
             alCerrarSesion = {},
-            alAbrirUsuarios = {},
+            alAbrirSeccion = {},
         )
     }
 }
