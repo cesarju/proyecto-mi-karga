@@ -486,6 +486,12 @@
     },
     "notifications": {
       "verify_jwt": false
+    },
+    "dashboard": {
+      "verify_jwt": false
+    },
+    "health": {
+      "verify_jwt": false
     }
   },
 

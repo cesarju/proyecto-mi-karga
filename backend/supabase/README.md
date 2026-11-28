@@ -9,7 +9,7 @@ backend/supabase/
 ├── migrations/    # Migraciones SQL versionadas
 ├── seed.sql       # Datos simulados de desarrollo
 ├── tests/         # Pruebas SQL verificables (RLS y reglas de negocio)
-├── functions/     # Edge Functions (resolve-username, admin-users)
+├── functions/     # Edge Functions (auth, rutas, posiciones, entregas, dashboard, health)
 ├── dev/           # Verificacion local sin Docker
 └── functions/tests/ # Pruebas Deno de las Edge Functions
 ```
@@ -42,6 +42,26 @@ Modelo detallado: [`docs/modelo-datos.md`](../../docs/modelo-datos.md).
 Detalle de contratos, secretos, configuracion de Firebase/Supabase y prueba
 manual: [`docs/autenticacion-roles.md`](../../docs/autenticacion-roles.md).
 
+### Fases B2 a B4
+
+- B1: alineacion del dominio, cargas activas unicas y transiciones de carga.
+- B2: RPC de aprobacion de pedidos, asignacion de carga y calculo de ruta con
+  Vecino Mas Cercano; flujo del conductor y confirmacion de la tienda.
+- B3: idempotencia de posiciones, cache de matriz de distancias y recalculo
+  atomico de paradas pendientes.
+- B4: sincronizacion idempotente de entregas, cierre automatico de carga,
+  evidencias, incidencias y notificaciones push.
+
+### Fase B5 - dashboard web
+
+- RPC `b5_dashboard_*` con agregaciones deterministas y indices de apoyo;
+  solo `service_role` puede ejecutarlos y validan de forma explicita que el uid
+  verificado por la Edge Function tenga perfil activo de `admin`/`logistics`.
+- `dashboard`: unico POST con `action` (`session`, `fleet`, `deliveries`,
+  `deliveryDetail`, `reportSummary`, `reportPeriods`, `driverPerformance`),
+  URLs firmadas de `evidences` con TTL de 3600 s y sobre de error uniforme.
+- `health`: GET/HEAD sin autenticacion que responde `{"status":"ok","time":...}`.
+- Pruebas Deno con dependencias inyectadas y prueba SQL transaccional.
 
 ## Migraciones
 
@@ -58,6 +78,12 @@ manual: [`docs/autenticacion-roles.md`](../../docs/autenticacion-roles.md).
 | `20261126100800_enable_rls_and_helpers.sql` | `current_uid`, `current_role`, RLS |
 | `20261126100900_create_policies.sql` | Politicas RLS por rol |
 | `20261126101000_create_storage_bucket.sql` | Bucket `evidences` y politicas |
+| `20261128100000_align_domain_and_business_rules.sql` | B1: enums, external_id y reglas de carga |
+| `20261128110000_b2_business_rpcs.sql` | B2: RPC de pedidos, cargas y rutas |
+| `20261128120000_b2_driver_flow.sql` | B2: flujo del conductor y confirmacion |
+| `20261128130000_b3_route_sync.sql` | B3: posiciones, cache y recalculo atomico |
+| `20261128140000_b4_delivery_sync.sql` | B4: entregas, evidencias y notificaciones |
+| `20261128150000_b5_dashboard_queries.sql` | B5: indices y RPC agregados del dashboard |
 
 ## Comandos
 
@@ -83,23 +109,57 @@ describen en [`docs/autenticacion-roles.md`](../../docs/autenticacion-roles.md).
 ```bash
 cd backend/supabase/functions
 deno test
-deno check resolve-username/index.ts admin-users/index.ts
+deno check */index.ts
 deno fmt --check
 deno lint
 
 # Despliegue (config.jsonc ya fija verify_jwt = false)
 supabase functions deploy resolve-username --no-verify-jwt
 supabase functions deploy admin-users --no-verify-jwt
+supabase functions deploy positions --no-verify-jwt
+supabase functions deploy routes --no-verify-jwt
+supabase functions deploy deliveries --no-verify-jwt
+supabase functions deploy notifications --no-verify-jwt
+supabase functions deploy dashboard --no-verify-jwt
+supabase functions deploy health --no-verify-jwt
 ```
 
 | Funcion | Autenticacion | Descripcion |
 | --- | --- | --- |
 | `resolve-username` | publica | Nombre de usuario -> correo (404 generico) |
 | `admin-users` | Firebase ID token + rol `admin` activo | Listar, crear, editar y activar/desactivar usuarios |
+| `positions` | Firebase ID token + rol `driver` activo | Posiciones GPS idempotentes del propio conductor |
+| `routes` | Firebase ID token + roles `admin`/`logistics`/`driver` | Optimizar, recalcular y buscar alternativas |
+| `deliveries` | Firebase ID token por accion | Sincronizar entregas, incidencias, historial y supervision |
+| `notifications` | Secreto interno | Enviar el buzon de notificaciones via FCM |
+| `dashboard` | Firebase ID token + rol `admin`/`logistics` activo | Sesion, flota, entregas, detalle y reportes del dashboard web |
+| `health` | publica | GET/HEAD `/health` con estado y hora ISO |
 
 `admin-users` escribe en `audit_log`, crea la cuenta de Firebase antes de la fila
 en `users` y revierte si alguna parte falla. Un admin no puede desactivarse a si
-mismo.
+mismo. `dashboard` llama a los RPC `b5_dashboard_*` con service role y firma las
+rutas privadas del bucket `evidences` por 3600 s; los errores usan siempre
+`{ error: { code, message } }`.
+
+### Comandos de verificacion locales
+
+En este equipo no hay CLI de Supabase instalada; se usa el binario de Deno y un
+harness de PostgreSQL local en el puerto 5433:
+
+```powershell
+$deno = "E:\UnityTemp\opencode\deno-cli\node_modules\@deno\win32-x64\deno.exe"
+Push-Location backend\supabase\functions
+& $deno fmt --check
+& $deno lint
+& $deno check dashboard/index.ts health/index.ts tests/dashboard_test.ts tests/health_test.ts
+& $deno test
+Pop-Location
+
+node E:\UnityTemp\opencode\pgcheck\run_checks_temp.js
+```
+
+El harness aplica `dev/local_bootstrap.sql`, las migraciones, `seed.sql` y todos
+los `tests/*.sql` en una base descartable e imprime `PASS` por asercion.
 
 ### Verificacion sin Docker
 
