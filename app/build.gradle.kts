@@ -202,14 +202,17 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-val directorioClasesDebug =
-    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/demoDebug")) {
+fun clasesDeDominioYDatos(variante: String) =
+    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/$variante")) {
         include("bo/umsa/mikarga/domain/**")
         include("bo/umsa/mikarga/data/**")
         exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.*")
         exclude("**/*_Hilt*.class", "**/Hilt_*.class", "**/*_Factory.class", "**/*_MembersInjector.class")
         exclude("**/*_Impl*.class", "**/*\$*\$*.class")
     }
+
+val directorioClasesDebug = clasesDeDominioYDatos("demoDebug")
+val directorioClasesFull = clasesDeDominioYDatos("fullDebug")
 
 tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
     group = "verification"
@@ -222,6 +225,19 @@ tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
     classDirectories.setFrom(directorioClasesDebug)
     sourceDirectories.setFrom(files("src/main/java"))
     executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDemoDebugUnitTest.exec")))
+}
+
+tasks.register<JacocoReport>("jacocoFullDebugUnitTestReport") {
+    group = "verification"
+    description = "Genera el reporte de cobertura de las pruebas unitarias del flavor full."
+    dependsOn("testFullDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+    classDirectories.setFrom(directorioClasesFull)
+    sourceDirectories.setFrom(files("src/main/java", "src/full/java"))
+    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testFullDebugUnitTest.exec")))
 }
 
 tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
@@ -278,8 +294,9 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
-    // GPS real solo en el flavor full (demo conserva el simulador local)
+    // GPS y FCM reales solo en el flavor full (demo conserva el simulador local)
     add("fullImplementation", libs.play.services.location)
+    add("fullImplementation", libs.firebase.messaging)
 
     // Red
     implementation(libs.retrofit)

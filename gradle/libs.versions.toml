@@ -21,6 +21,7 @@ room = "2.8.5"
 workManager = "2.10.5"
 securityCrypto = "1.1.0"
 playServicesLocation = "21.4.0"
+firebaseMessaging = "24.0.1"
 
 # Red y serializacion
 retrofit = "2.11.0"
@@ -78,6 +79,7 @@ work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version
 androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version = "1.2.0" }
 androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version = "1.2.0" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 
 # --- Red ---
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
