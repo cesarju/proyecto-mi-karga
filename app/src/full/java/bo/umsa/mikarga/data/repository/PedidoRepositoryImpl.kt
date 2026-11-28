@@ -5,6 +5,7 @@ import bo.umsa.mikarga.data.remote.SupabaseErrores
 import bo.umsa.mikarga.data.remote.dto.ItemPedidoRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoActualizarRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoCrearRpc
+import bo.umsa.mikarga.data.remote.dto.StoreConfirmRequestDto
 import bo.umsa.mikarga.domain.model.EstadoPedido
 import bo.umsa.mikarga.domain.model.ItemPedido
 import bo.umsa.mikarga.domain.model.Pedido
@@ -54,6 +55,20 @@ class PedidoRepositoryImpl
 
         override suspend fun actualizar(pedido: Pedido): Pedido =
             ejecutar {
+                // La confirmacion de tienda usa la RPC B4: valida dueno y estado en RLS.
+                if (pedido.estado == EstadoPedido.RECIBIDO) {
+                    val respuesta =
+                        api.confirmarRecepcion(
+                            StoreConfirmRequestDto(
+                                orderId = pedido.id,
+                                receivedBy = pedido.recibidoPor ?: pedido.storeId,
+                            ),
+                        )
+                    if (!respuesta.isSuccessful) {
+                        throw SupabaseErrores.mapear(HttpException(respuesta), json)
+                    }
+                    return@ejecutar hidratar(pedido.id, pedido)
+                }
                 val actualizado =
                     api.actualizarPedido(
                         PedidoActualizarRpc(

@@ -6,8 +6,13 @@ import bo.umsa.mikarga.data.remote.dto.AdminUsersResponse
 import bo.umsa.mikarga.data.remote.dto.CargaAsignarRpc
 import bo.umsa.mikarga.data.remote.dto.CargaDto
 import bo.umsa.mikarga.data.remote.dto.CargaEstadoRpc
+import bo.umsa.mikarga.data.remote.dto.DeviceTokenRequestDto
+import bo.umsa.mikarga.data.remote.dto.EntregaSyncRequestDto
+import bo.umsa.mikarga.data.remote.dto.EntregaSyncResultadoDto
 import bo.umsa.mikarga.data.remote.dto.EstablecimientoDto
 import bo.umsa.mikarga.data.remote.dto.EstablecimientoEscrituraDto
+import bo.umsa.mikarga.data.remote.dto.HistorialEntregasDto
+import bo.umsa.mikarga.data.remote.dto.IncidenciaSyncRequestDto
 import bo.umsa.mikarga.data.remote.dto.OptimizarRutaRequestDto
 import bo.umsa.mikarga.data.remote.dto.PedidoActualizarRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoCrearRpc
@@ -20,12 +25,16 @@ import bo.umsa.mikarga.data.remote.dto.RecalcularRutaRequestDto
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameRequest
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameResponse
 import bo.umsa.mikarga.data.remote.dto.RutaRemoteDto
+import bo.umsa.mikarga.data.remote.dto.StoreConfirmRequestDto
+import bo.umsa.mikarga.data.remote.dto.SupervisionDto
 import bo.umsa.mikarga.data.remote.dto.TiendaDto
 import bo.umsa.mikarga.data.remote.dto.UsuarioDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEscrituraDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEstadoRpc
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -33,6 +42,8 @@ import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 private const val PRODUCTOS_SELECT = "id,external_id,name,category,unit,weight_kg,price_bs,active"
@@ -238,4 +249,40 @@ interface MiKargaApi {
     suspend fun alternativasRuta(
         @Query("route_id") routeId: String,
     ): RutaRemoteDto
+
+    // --- FASE B4: entregas offline-first, evidencias y push -----------------
+    @POST("functions/v1/deliveries/sync")
+    suspend fun sincronizarEntrega(
+        @Body entrega: EntregaSyncRequestDto,
+    ): EntregaSyncResultadoDto
+
+    @POST("functions/v1/deliveries/incidents")
+    suspend fun registrarIncidencia(
+        @Body incidencia: IncidenciaSyncRequestDto,
+    ): Response<JsonObject>
+
+    @POST("functions/v1/deliveries/store-confirm")
+    suspend fun confirmarRecepcion(
+        @Body confirmacion: StoreConfirmRequestDto,
+    ): Response<JsonObject>
+
+    @GET("functions/v1/deliveries/history")
+    suspend fun historialEntregas(
+        @Query("load_id") loadId: String? = null,
+    ): HistorialEntregasDto
+
+    @GET("functions/v1/deliveries/supervision")
+    suspend fun supervision(): SupervisionDto
+
+    @POST("functions/v1/deliveries/device-token")
+    suspend fun deviceToken(
+        @Body token: DeviceTokenRequestDto,
+    ): Response<JsonObject>
+
+    /** Subida directa al bucket privado; la RLS exige carpeta del propio uid. */
+    @PUT("storage/v1/object/evidences/{ruta}")
+    suspend fun subirEvidencia(
+        @Path("ruta", encoded = true) ruta: String,
+        @Body bytes: RequestBody,
+    ): Response<JsonObject>
 }
