@@ -12,12 +12,16 @@ config:
 complexity:
   LongParameterList:
     active: true
-    functionThreshold: 8
-    constructorThreshold: 8
+    # Los dialogos de Compose pasan formulario + callbacks; el ViewModel de cargas
+    # coordina ocho casos de uso relacionados con la misma pantalla.
+    functionThreshold: 12
+    constructorThreshold: 10
     ignoreDefaultParameters: true
   TooManyFunctions:
     active: true
-    thresholdInClasses: 20
+    # Las pantallas de cargas exponen calculos en vivo y transiciones sin dividir
+    # el estado entre varios ViewModels.
+    thresholdInClasses: 25
     thresholdInInterfaces: 15
     ignoreDeprecated: true
     ignorePrivate: true

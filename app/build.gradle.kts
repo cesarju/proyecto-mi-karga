@@ -66,6 +66,14 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
+    flavorDimensions += "entorno"
+    productFlavors {
+        create("demo") {
+            dimension = "entorno"
+            versionNameSuffix = "-demo"
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
@@ -160,7 +168,7 @@ tasks.withType<Test>().configureEach {
 }
 
 val directorioClasesDebug =
-    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/demoDebug")) {
         include("bo/umsa/mikarga/domain/**")
         include("bo/umsa/mikarga/data/**")
         exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.*")
@@ -171,26 +179,26 @@ val directorioClasesDebug =
 tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
     group = "verification"
     description = "Genera el reporte de cobertura de las pruebas unitarias de debug."
-    dependsOn("testDebugUnitTest")
+    dependsOn("testDemoDebugUnitTest")
     reports {
         xml.required.set(true)
         html.required.set(true)
     }
     classDirectories.setFrom(directorioClasesDebug)
     sourceDirectories.setFrom(files("src/main/java"))
-    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDebugUnitTest.exec")))
+    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDemoDebugUnitTest.exec")))
 }
 
 tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     group = "verification"
     description = "Verifica la cobertura minima del 80 % en domain y data."
-    dependsOn("testDebugUnitTest")
+    dependsOn("testDemoDebugUnitTest")
     // Aun no existe cobertura funcional: la tarea solo se ejecuta si se pide
     // explicitamente con -PenableCoverageVerification, para no romper el build.
     onlyIf { project.hasProperty("enableCoverageVerification") }
     classDirectories.setFrom(directorioClasesDebug)
     sourceDirectories.setFrom(files("src/main/java"))
-    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDebugUnitTest.exec")))
+    executionData.setFrom(file(layout.buildDirectory.file("jacoco/testDemoDebugUnitTest.exec")))
     violationRules {
         rule {
             limit {
@@ -216,6 +224,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.maps.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Hilt
