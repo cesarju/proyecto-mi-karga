@@ -65,6 +65,14 @@ class AuthRepositoryImpl
         @Suppress("ReturnCount") // Salidas anticipadas: sin sesion, token vencido, offline e inactivo.
         override suspend fun restaurarSesion(): Sesion? {
             val guardada = store.leer() ?: return null
+            // Un usuario desactivado no puede reanudar la sesion ni siquiera offline.
+            if (!guardada.usuario.activo) {
+                store.limpiar()
+                throw ErrorDominio(
+                    CodigoError.USUARIO_INACTIVO,
+                    "Tu cuenta esta inactiva. Contacta al administrador.",
+                )
+            }
             var token = guardada.idToken
 
             if (!guardada.tokenVigente(ahoraEpochSegundos())) {

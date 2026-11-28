@@ -36,6 +36,20 @@ val firebaseProjectId: String = claveLocal("FIREBASE_PROJECT_ID")
 val firebaseAppId: String = claveLocal("FIREBASE_APP_ID")
 val firebaseSenderId: String = claveLocal("FIREBASE_SENDER_ID")
 
+// El flavor full usa claves de staging en debug/staging y de produccion en release.
+// Las claves genericas se mantienen como compatibilidad hacia atras.
+fun claveEntorno(
+    nombre: String,
+    entorno: String,
+): String = claveLocal("${nombre}_$entorno").ifBlank { claveLocal(nombre) }
+
+val supabaseUrlStaging: String = claveEntorno("SUPABASE_URL", "STAGING")
+val supabaseAnonKeyStaging: String = claveEntorno("SUPABASE_ANON_KEY", "STAGING")
+val firebaseApiKeyStaging: String = claveEntorno("FIREBASE_API_KEY", "STAGING")
+val supabaseUrlProduccion: String = claveEntorno("SUPABASE_URL", "PRODUCTION")
+val supabaseAnonKeyProduccion: String = claveEntorno("SUPABASE_ANON_KEY", "PRODUCTION")
+val firebaseApiKeyProduccion: String = claveEntorno("FIREBASE_API_KEY", "PRODUCTION")
+
 android {
     namespace = "bo.umsa.mikarga"
     compileSdk = 36
@@ -72,6 +86,23 @@ android {
             dimension = "entorno"
             versionNameSuffix = "-demo"
         }
+        create("full") {
+            dimension = "entorno"
+            applicationIdSuffix = ".full"
+            versionNameSuffix = "-full"
+            // Debug y staging del flavor full apuntan al entorno de staging.
+            buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlStaging\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKeyStaging\"")
+            buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKeyStaging\"")
+        }
+    }
+
+    sourceSets {
+        getByName("full") {
+            // B1: auth y usuarios son reales; el resto del dominio conserva
+            // las implementaciones simuladas del prototipo sin tocar demo.
+            java.srcDirs("src/full/java", "src/demo/java/bo/umsa/mikarga/data/fake")
+        }
     }
 
     buildTypes {
@@ -95,6 +126,10 @@ android {
                 "proguard-rules.pro",
             )
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
+            // Las compilaciones release usan el entorno de produccion.
+            buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlProduccion\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKeyProduccion\"")
+            buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKeyProduccion\"")
         }
     }
 

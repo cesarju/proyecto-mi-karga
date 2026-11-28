@@ -16,6 +16,14 @@ SUPABASE_URL=
 # Clave publica anonima (segura para el cliente, protegida por RLS)
 SUPABASE_ANON_KEY=
 
+# --- Entornos del flavor full ---
+# Estos valores se inyectan en BuildConfig para fullDebug/fullStaging y
+# fullRelease. Si se dejan vacios se usa el valor generico de arriba.
+SUPABASE_URL_STAGING=
+SUPABASE_ANON_KEY_STAGING=
+SUPABASE_URL_PRODUCTION=
+SUPABASE_ANON_KEY_PRODUCTION=
+
 # --- Google Maps ---
 # Clave restringida para Android (solo se usa en el cliente)
 MAPS_API_KEY=
@@ -27,3 +35,7 @@ FIREBASE_API_KEY=
 FIREBASE_PROJECT_ID=
 FIREBASE_APP_ID=
 FIREBASE_SENDER_ID=
+
+# Claves Firebase por entorno para el flavor full.
+FIREBASE_API_KEY_STAGING=
+FIREBASE_API_KEY_PRODUCTION=
