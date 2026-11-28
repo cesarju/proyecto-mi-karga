@@ -474,6 +474,12 @@
     },
     "admin-users": {
       "verify_jwt": false
+    },
+    "positions": {
+      "verify_jwt": false
+    },
+    "routes": {
+      "verify_jwt": false
     }
   },
 

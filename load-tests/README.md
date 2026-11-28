@@ -1,19 +1,23 @@
 # Load tests - MiKarga
 
-Carpeta reservada para las pruebas de carga del backend.
+Pruebas de carga del backend con k6.
 
-## Estado
+## FASE B3
 
-Vacia en la fase 1.
+`b3_positions_routes.js` simula **200 vehiculos** enviando posiciones cada 30 s
+y disparando recalculos de ruta. Umbrales: p95 < 5 s y tasa de error < 1 %.
 
-## Plan previsto
+```bash
+k6 run -e BASE_URL=https://<project>.supabase.co/functions/v1 \
+  -e TOKEN=<firebase-id-token> -e ANON_KEY=<anon-key> \
+  -e ROUTE_ID=<ruta-activa> -e DURATION=2m load-tests/b3_positions_routes.js
+```
 
-- Herramienta: k6.
-- Escenarios:
-  - login y consulta de pedidos,
-  - optimizacion de ruta (objetivo p95 <= 5 s),
-  - sincronizacion masiva de posiciones GPS (cada 30 s por conductor).
-- Umbrales iniciales: p95 < 5 s, tasa de error < 1 %.
-- Resultados en `load-tests/results/` (ignorados por Git).
+Los resultados se guardan en `load-tests/results/` (ignorado por Git). k6 no esta
+incluido en el repositorio; instalarlo localmente para ejecutar la prueba.
 
-No implementar hasta la fase de pruebas de carga.
+## Escenarios previstos para fases futuras
+
+- login y consulta de pedidos,
+- optimizacion de ruta (objetivo p95 <= 5 s),
+- sincronizacion masiva de posiciones GPS (cada 30 s por conductor).
