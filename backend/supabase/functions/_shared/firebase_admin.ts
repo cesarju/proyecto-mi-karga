@@ -22,7 +22,7 @@ const SCOPES = [
     "https://www.googleapis.com/auth/cloud-platform",
 ].join(" ");
 
-interface ServiceAccount {
+export interface ServiceAccount {
     client_email: string;
     private_key: string;
     project_id: string;
@@ -51,7 +51,7 @@ interface CachedToken {
     expiresAtMs: number;
 }
 
-function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
+export function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
     if (raw === undefined || raw.trim().length === 0) {
         return null;
     }
@@ -101,20 +101,21 @@ function firebaseErrorMessage(payload: unknown): string {
     return "Firebase rechazo la operacion.";
 }
 
-/** Crea el cliente admin, o null si faltan las credenciales. */
-export function createFirebaseAdminFromEnv(
+/**
+ * Proveedor de access tokens con cuenta de servicio. Lo reutilizan tanto el
+ * Admin API como el envio FCM HTTP v1 (cambiando unicamente el scope).
+ */
+export function createGoogleAccessTokenProvider(
+    scope: string,
     serviceAccountRaw: string | undefined,
-    projectIdOverride: string | undefined,
-): FirebaseAdmin | null {
-    const account = parseServiceAccount(serviceAccountRaw);
-    if (account === null) {
+): (() => Promise<string>) | null {
+    const serviceAccount = parseServiceAccount(serviceAccountRaw);
+    if (serviceAccount === null) {
         return null;
     }
-    const serviceAccount: ServiceAccount = account;
-    const projectId = (projectIdOverride ?? "").trim() || serviceAccount.project_id;
     let cachedToken: CachedToken | null = null;
 
-    async function accessToken(): Promise<string> {
+    return async function accessToken(): Promise<string> {
         const nowMs = Date.now();
         if (cachedToken !== null && cachedToken.expiresAtMs > nowMs + 60_000) {
             return cachedToken.value;
@@ -132,7 +133,7 @@ export function createFirebaseAdminFromEnv(
             );
         }
 
-        const assertion = await new SignJWT({ scope: SCOPES })
+        const assertion = await new SignJWT({ scope })
             .setProtectedHeader({ alg: "RS256", typ: "JWT" })
             .setIssuer(serviceAccount.client_email)
             .setSubject(serviceAccount.client_email)
@@ -179,13 +180,30 @@ export function createFirebaseAdminFromEnv(
         }
         cachedToken = { value: token, expiresAtMs: nowMs + expiresIn * 1000 };
         return token;
+    };
+}
+
+/** Crea el cliente admin, o null si faltan las credenciales. */
+export function createFirebaseAdminFromEnv(
+    serviceAccountRaw: string | undefined,
+    projectIdOverride: string | undefined,
+): FirebaseAdmin | null {
+    const serviceAccount = parseServiceAccount(serviceAccountRaw);
+    if (serviceAccount === null) {
+        return null;
     }
+    const projectId = (projectIdOverride ?? "").trim() || serviceAccount.project_id;
+    const accessToken = createGoogleAccessTokenProvider(SCOPES, serviceAccountRaw);
+    if (accessToken === null) {
+        return null;
+    }
+    const tokenProvider: () => Promise<string> = accessToken;
 
     async function call(
         path: string,
         body: Record<string, unknown>,
     ): Promise<Record<string, unknown>> {
-        const token = await accessToken();
+        const token = await tokenProvider();
         const response = await fetch(`${IDENTITY_BASE}/${projectId}${path}`, {
             method: "POST",
             headers: {
