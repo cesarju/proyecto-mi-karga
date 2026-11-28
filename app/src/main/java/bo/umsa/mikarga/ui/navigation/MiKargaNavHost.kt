@@ -225,7 +225,13 @@ private fun NavGraphBuilder.a2Destinations(
             VolverSiNoAutorizado(navController)
         }
     }
-    composable(Destinos.SUPERVISION) {
+    composable(
+        route = Destinos.SUPERVISION,
+        deepLinks =
+            listOf(
+                navDeepLink { uriPattern = "mikarga://notificacion/SUPERVISION/{entidadId}" },
+            ),
+    ) {
         if (PermisosRol.tieneSeccion(rol, SeccionMenu.SUPERVISION)) {
             SupervisionScreen(alVolver = { navController.popBackStack() })
         } else {
@@ -310,6 +316,7 @@ private fun NavGraphBuilder.a3Destinations(
                             PantallaNotificacion.RUTA -> Destinos.RECORRIDO
                             PantallaNotificacion.INCIDENCIAS -> Destinos.INCIDENCIAS
                             PantallaNotificacion.HISTORIAL -> Destinos.ENTREGAS
+                            PantallaNotificacion.SUPERVISION -> Destinos.SUPERVISION
                         }
                     navController.navigate(destino)
                 },

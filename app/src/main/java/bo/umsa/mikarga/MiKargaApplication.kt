@@ -1,7 +1,12 @@
 package bo.umsa.mikarga
 
 import android.app.Application
+import bo.umsa.mikarga.domain.service.InicializadorServicios
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
 import timber.log.Timber
 
 /**
@@ -16,5 +21,16 @@ class MiKargaApplication : Application() {
             Timber.plant(Timber.DebugTree())
         }
         Timber.i("MiKarga iniciada en entorno %s", BuildConfig.ENVIRONMENT)
+        EntryPointAccessors
+            .fromApplication(this, ServiciosEntryPoint::class.java)
+            .inicializador()
+            .iniciar()
     }
+}
+
+/** Punto de entrada para arrancar los servicios del flavor sin tocar la UI. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ServiciosEntryPoint {
+    fun inicializador(): InicializadorServicios
 }

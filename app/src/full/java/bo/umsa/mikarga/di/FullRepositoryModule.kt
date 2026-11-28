@@ -1,21 +1,27 @@
 package bo.umsa.mikarga.di
 
-import bo.umsa.mikarga.data.fake.FakeEntregaRepository
-import bo.umsa.mikarga.data.fake.FakeIncidenciaRepository
 import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
 import bo.umsa.mikarga.data.fake.FakeRutaRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
-import bo.umsa.mikarga.data.fake.NotificacionLocalService
+import bo.umsa.mikarga.data.media.CompresorEvidenciasImpl
+import bo.umsa.mikarga.data.push.GestorTokensPushImpl
+import bo.umsa.mikarga.data.push.InicializadorServiciosImpl
+import bo.umsa.mikarga.data.push.NotificacionRemotaService
+import bo.umsa.mikarga.data.remote.HistorialEntregasRemotoImpl
 import bo.umsa.mikarga.data.remote.RemoteRoutingServiceImpl
+import bo.umsa.mikarga.data.remote.SupervisionRemotaImpl
 import bo.umsa.mikarga.data.repository.AuthRepositoryImpl
 import bo.umsa.mikarga.data.repository.CargaRepositoryImpl
+import bo.umsa.mikarga.data.repository.EntregaRepositoryImpl
 import bo.umsa.mikarga.data.repository.EstablecimientoRepositoryImpl
+import bo.umsa.mikarga.data.repository.IncidenciaRepositoryImpl
 import bo.umsa.mikarga.data.repository.PedidoRepositoryImpl
 import bo.umsa.mikarga.data.repository.ProductoRepositoryImpl
 import bo.umsa.mikarga.data.repository.UserRepositoryImpl
 import bo.umsa.mikarga.data.repository.VehiculoRepositoryImpl
 import bo.umsa.mikarga.data.sync.SimulacionRepositoryReal
+import bo.umsa.mikarga.data.sync.SincronizadorEntregasImpl
 import bo.umsa.mikarga.data.sync.SincronizadorPosicionesImpl
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
@@ -29,6 +35,10 @@ import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
+import bo.umsa.mikarga.domain.service.CompresorEvidencias
+import bo.umsa.mikarga.domain.service.GestorTokensPush
+import bo.umsa.mikarga.domain.service.HistorialEntregasRemoto
+import bo.umsa.mikarga.domain.service.InicializadorServicios
 import bo.umsa.mikarga.domain.service.NavegacionService
 import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.RastreoGps
@@ -36,7 +46,9 @@ import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RelojSistema
 import bo.umsa.mikarga.domain.service.RemoteRoutingService
 import bo.umsa.mikarga.domain.service.RoutingService
+import bo.umsa.mikarga.domain.service.SincronizadorEntregas
 import bo.umsa.mikarga.domain.service.SincronizadorPosiciones
+import bo.umsa.mikarga.domain.service.SupervisionRemota
 import bo.umsa.mikarga.domain.service.TemporizadorCorrutinas
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
 import bo.umsa.mikarga.location.RastreoGpsImpl
@@ -49,9 +61,9 @@ import javax.inject.Singleton
 /**
  * Enlaces del flavor full.
  *
- * Auth, usuarios, catalogos, pedidos y cargas usan repositorios remotos contra
- * Supabase. El resto del dominio mantiene las implementaciones simuladas del
- * prototipo (rutas, entregas, incidencias, notificaciones y simulacion).
+ * Auth, usuarios, catalogos, pedidos, cargas, entregas, incidencias y notificaciones
+ * usan servicios reales contra Supabase/FCM. Rutas y simulacion conservan las
+ * implementaciones locales del prototipo.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -94,11 +106,11 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun enlazarEntregaRepository(impl: FakeEntregaRepository): EntregaRepository
+    abstract fun enlazarEntregaRepository(impl: EntregaRepositoryImpl): EntregaRepository
 
     @Binds
     @Singleton
-    abstract fun enlazarIncidenciaRepository(impl: FakeIncidenciaRepository): IncidenciaRepository
+    abstract fun enlazarIncidenciaRepository(impl: IncidenciaRepositoryImpl): IncidenciaRepository
 
     @Binds
     @Singleton
@@ -106,7 +118,7 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun enlazarNotificacionService(impl: NotificacionLocalService): NotificationService
+    abstract fun enlazarNotificacionService(impl: NotificacionRemotaService): NotificationService
 
     @Binds
     @Singleton
@@ -135,4 +147,28 @@ abstract class FullRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarTemporizador(impl: TemporizadorCorrutinas): TemporizadorSimulacion
+
+    @Binds
+    @Singleton
+    abstract fun enlazarSincronizadorEntregas(impl: SincronizadorEntregasImpl): SincronizadorEntregas
+
+    @Binds
+    @Singleton
+    abstract fun enlazarCompresorEvidencias(impl: CompresorEvidenciasImpl): CompresorEvidencias
+
+    @Binds
+    @Singleton
+    abstract fun enlazarGestorTokens(impl: GestorTokensPushImpl): GestorTokensPush
+
+    @Binds
+    @Singleton
+    abstract fun enlazarSupervisionRemota(impl: SupervisionRemotaImpl): SupervisionRemota
+
+    @Binds
+    @Singleton
+    abstract fun enlazarHistorialRemoto(impl: HistorialEntregasRemotoImpl): HistorialEntregasRemoto
+
+    @Binds
+    @Singleton
+    abstract fun enlazarInicializador(impl: InicializadorServiciosImpl): InicializadorServicios
 }

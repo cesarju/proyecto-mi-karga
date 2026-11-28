@@ -93,7 +93,10 @@ fun SupervisionScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                         )
                                     }
-                                    Text("ETA ${conductor.etaMinutos} min")
+                                    Text(
+                                        conductor.etaRemota?.let { "ETA $it" }
+                                            ?: "ETA ${conductor.etaMinutos} min",
+                                    )
                                 }
                             }
                         }
@@ -112,11 +115,14 @@ private fun PanelConductor(conductor: ConductorSupervision) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(conductor.nombre, style = MaterialTheme.typography.titleMedium)
-            Text("Carga: ${conductor.ruta.cargaId}")
+            Text("Carga: ${conductor.cargaId.ifBlank { conductor.ruta.cargaId }}")
             Text("Estado: ${conductor.estadoRuta} · Versión ${conductor.ruta.version}")
-            Text("Próxima parada: ${conductor.siguiente?.nombre ?: "Ninguna"}")
+            Text(
+                "Próxima parada: " +
+                    (conductor.siguiente?.nombre ?: conductor.siguienteParadaRemotaId.ifBlank { "Ninguna" }),
+            )
             Text("Distancia: ${conductor.distanciaSiguienteKm.formatearKm()}")
-            Text("ETA: ${conductor.etaMinutos.formatearEta()}")
+            Text(conductor.etaRemota?.let { "ETA: $it" } ?: "ETA: ${conductor.etaMinutos.formatearEta()}")
             Text("Paradas entregadas: ${conductor.entregadas}/${conductor.ruta.paradas.size}")
             conductor.ruta.paradas.forEach { parada ->
                 Text("${parada.orden}. ${parada.nombre} · ${parada.estado.etiqueta()}")
