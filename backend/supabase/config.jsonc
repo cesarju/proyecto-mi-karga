@@ -480,6 +480,12 @@
     },
     "routes": {
       "verify_jwt": false
+    },
+    "deliveries": {
+      "verify_jwt": false
+    },
+    "notifications": {
+      "verify_jwt": false
     }
   },
 
