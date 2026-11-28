@@ -44,12 +44,19 @@ grant execute on function public.assert_throws(text, text, text) to anon;
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (como postgres, sin RLS).
+-- Se retiran las filas operativas del seed para que los conteos sean deterministas.
 -- ---------------------------------------------------------------------------
+delete from public.orders where external_id like 'ped-demo-%';
+delete from public.loads where external_id like 'car-demo-%';
+
 insert into public.loads (id, vehicle_id, driver_id, status) values
     ('40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001',
      'uid_driver_001', 'assigned'),
     ('40000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002',
      'uid_driver_002', 'assigned');
+
+insert into public.load_events (load_id, status, detail) values
+    ('40000000-0000-4000-8000-000000000001', 'assigned', 'carga de prueba');
 
 insert into public.routes (id, load_id, status, version, total_km) values
     ('41000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001',
@@ -94,7 +101,7 @@ set local request.jwt.claims = '{"sub":"uid_admin_001","role":"authenticated"}';
 set local role authenticated;
 
 select public.assert_true(
-    (select count(*) from public.users) = 10,
+    (select count(*) from public.users) = 8,
     'admin lee todos los usuarios'
 );
 select public.assert_true(
@@ -112,6 +119,10 @@ select public.assert_true(
 select public.assert_true(
     (select count(*) from public.audit_log) = 0,
     'admin puede leer audit_log'
+);
+select public.assert_true(
+    (select count(*) from public.load_events) = 1,
+    'admin lee el historial de cargas'
 );
 
 insert into public.products (id, name, category, unit, weight_kg) values
@@ -210,6 +221,10 @@ select public.assert_true(
 select public.assert_true(
     (select count(*) from public.products) = 2,
     'conductor ve los productos de sus pedidos'
+);
+select public.assert_true(
+    (select count(*) from public.load_events) = 1,
+    'conductor ve el historial de su carga'
 );
 
 insert into public.vehicle_positions (route_id, driver_id, lat, lng, recorded_at, client_id) values
@@ -314,6 +329,10 @@ select public.assert_true(
 select public.assert_true(
     (select count(*) from public.delivery_items) = 2,
     'tienda ve items entregados de sus pedidos'
+);
+select public.assert_true(
+    (select count(*) from public.load_events) = 0,
+    'tienda no ve historial de cargas'
 );
 
 insert into public.orders (id, store_id, status, requested_by) values
