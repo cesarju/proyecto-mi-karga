@@ -148,6 +148,121 @@ primera parada mas cercana). Roles: `driver` (dueno), `logistics`, `admin`.
 `trafficUnavailable: true` significa que Google no entrego `duration_in_traffic`
 y se uso la matriz Haversine de respaldo.
 
+## FASE B4: entregas, incidencias y evidencias
+
+Todas las rutas B4 validan el ID token de Firebase y el rol contra `public.users`.
+La app escribe en Room primero y reintenta con el mismo `clientId`; el backend usa ese
+UUID como idempotencia, por lo que reenviar no duplica entregas ni items.
+
+### POST /deliveries/sync
+
+```json
+{
+  "clientId": "<uuid generado en el dispositivo>",
+  "stopId": "<uuid o external_id de la parada>",
+  "status": "completed | partial | failed",
+  "items": [
+    { "orderItemId": "<uuid>", "qtyDelivered": 35, "qtyPending": 5 }
+  ],
+  "evidencePath": "<uid>/<clientId>/foto.jpg",
+  "signaturePath": "<uid>/<clientId>/firma.png"
+}
+```
+
+La Edge Function llama a `b4_apply_delivery`. Las imagenes comprimidas se suben
+antes al bucket privado `evidences` con la ruta `<uid>/<clientId>/<archivo>`;
+despues se envia la entrega. Si todas las paradas quedan resueltas, un trigger
+cierra la carga (`completed`), la ruta y devuelve el vehiculo a `available`.
+
+### POST /deliveries/incidents
+
+```json
+{
+  "clientId": "<uuid>",
+  "routeId": "<uuid o external_id>",
+  "type": "retraso",
+  "severity": "high | critical | medium | low",
+  "description": "Bloqueo de via",
+  "deliveryClientId": "<uuid opcional>",
+  "position": { "lat": -16.5, "lng": -68.12 }
+}
+```
+
+Una incidencia `high`/`critical` dispara internamente `POST /routes/recalculate`
+con `high_severity_incident=true`, reutilizando el mismo handler. **RN-15**:
+tambien se considera critico un cambio de orden de paradas pendientes o un
+corrimiento de ETA de **15 minutos o mas** (`eta_shift_minutes`).
+
+### POST /deliveries/store-confirm
+
+```json
+{ "orderId": "ped-demo-001", "receivedBy": "Ana Perez" }
+```
+
+Solo `store`. El RPC valida ademas que `store_id` del pedido coincida con el
+perfil autenticado; RLS impide cualquier otra escritura directa.
+
+### GET /deliveries/history?load_id=<opcional>
+
+Devuelve entregas con `evidenceUrl` y `signatureUrl` firmadas (TTL 3600 s),
+generadas por la Edge Function con service role. La tienda solo ve las suyas y
+el conductor solo las de su carga.
+
+### GET /deliveries/supervision
+
+Solo `logistics`/`admin`. Devuelve conductores con recorrido activo:
+
+```json
+{
+  "drivers": [
+    {
+      "driverId": "uid_driver_001",
+      "loadId": "car-demo-supervision-1",
+      "routeId": "rut-demo-supervision-1",
+      "nextStopId": "...",
+      "nextStoreId": "...",
+      "eta": "2026-11-28T12:00:00Z"
+    }
+  ]
+}
+```
+
+**Decision:** polling corto de 15 s. Las posiciones se comparten cada 30 s y el
+conjunto de conductores activos es pequeno, por lo que Realtime no aporta
+suficiente valor frente a su complejidad (canales, reconexion y permisos).
+La app usa este endpoint con `LaunchedEffect` y correccion de datos, y mantiene
+el ultimo estado en cache para funcionar offline.
+
+### POST /deliveries/device-token
+
+```json
+{ "token": "<fcm-token>", "action": "register | delete" }
+```
+
+Registra, actualiza o borra el token en `device_tokens` para el UID autenticado.
+
+## FASE B4: notificaciones push (FCM HTTP v1)
+
+Las transiciones de negocio insertan filas en `public.notification_outbox`
+(asignacion de carga, incidencias altas y recalculos criticos). Se eligio un
+**database webhook** de Supabase sobre `INSERT` en esa tabla porque:
+
+- no requiere habilitar `pg_net` ni hacer HTTPS desde una transaccion SQL;
+- desacopla el envio de FCM del commit de negocio;
+- permite marcar `sent`/`failed` y reintentar desde la Edge Function.
+
+Configuracion en el dashboard de Supabase (Database -> Webhooks):
+
+- Table: `notification_outbox`, Events: `INSERT`.
+- URL: `https://<project>.supabase.co/functions/v1/notifications`.
+- Header: `x-mikarga-webhook-secret: <SUPABASE_WEBHOOK_SECRET>`.
+
+Secretos necesarios: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_PROJECT_ID`,
+`SUPABASE_WEBHOOK_SECRET` y `MIKARGA_INTERNAL_SECRET` (este ultimo lo comparten
+`deliveries` y `routes` para la llamada interna de recalculo). El trigger SQL
+solo encola; la Edge Function construye el mensaje FCM HTTP v1 y usa el token
+OAuth con scope `firebase.messaging`.
+
 ## Motor y secretos
 
 - `functions/_shared/distance-matrix.ts`: interfaz `DistanceMatrix`, Google,
@@ -162,7 +277,8 @@ y se uso la matriz Haversine de respaldo.
 
 ```bash
 cd backend/supabase/functions
-deno test && deno check _shared/*.ts positions/*.ts routes/*.ts tests/*.ts
+deno test && deno check _shared/*.ts positions/*.ts routes/*.ts \
+  deliveries/*.ts notifications/*.ts tests/*.ts
 deno fmt --check && deno lint
 
 k6 run -e BASE_URL=https://<project>.supabase.co/functions/v1 \
