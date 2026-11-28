@@ -32,6 +32,7 @@ import bo.umsa.mikarga.domain.model.SolicitudRegistroEntrega
 import bo.umsa.mikarga.domain.model.TipoEvidencia
 import bo.umsa.mikarga.domain.model.TipoIncidencia
 import bo.umsa.mikarga.domain.model.TipoNotificacion
+import bo.umsa.mikarga.domain.service.RemoteRoutingServiceLocal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -97,6 +98,7 @@ class EntregaUseCasesTest {
         val recalcular =
             RecalcularRutaUseCase(
                 routing = A2Fixtures.motor,
+                remoto = RemoteRoutingServiceLocal(A2Fixtures.motor),
                 reloj = reloj,
                 notificador = notificador,
             )

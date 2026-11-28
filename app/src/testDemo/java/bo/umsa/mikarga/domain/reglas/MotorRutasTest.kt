@@ -11,6 +11,7 @@ import bo.umsa.mikarga.domain.model.ParametrosRuta
 import bo.umsa.mikarga.domain.model.PenalizacionTrafico
 import bo.umsa.mikarga.domain.model.Tramo
 import bo.umsa.mikarga.domain.service.Reloj
+import bo.umsa.mikarga.domain.service.RemoteRoutingServiceLocal
 import bo.umsa.mikarga.domain.usecase.RecalcularRutaUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -168,6 +169,7 @@ class MotorRutasTest {
             val rapido =
                 RecalcularRutaUseCase(
                     motor,
+                    RemoteRoutingServiceLocal(motor),
                     RelojSecuencial(100L, 260L, 5_000L),
                     A3Fixtures.NotificadorFalso(),
                 )(
@@ -178,6 +180,7 @@ class MotorRutasTest {
             val lento =
                 RecalcularRutaUseCase(
                     motor,
+                    RemoteRoutingServiceLocal(motor),
                     RelojSecuencial(0L, 6_000L, 5_000L),
                     A3Fixtures.NotificadorFalso(),
                 )(
@@ -204,7 +207,12 @@ class MotorRutasTest {
                 )
 
             val resultado =
-                RecalcularRutaUseCase(motor, A2Fixtures.RelojFijo(), A3Fixtures.NotificadorFalso())(
+                RecalcularRutaUseCase(
+                    motor,
+                    RemoteRoutingServiceLocal(motor),
+                    A2Fixtures.RelojFijo(),
+                    A3Fixtures.NotificadorFalso(),
+                )(
                     ruta = ruta,
                     posicion = ruta.planta,
                     motivo = MotivoCambio.TRAFICO,
