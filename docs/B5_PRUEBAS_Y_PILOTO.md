@@ -1,0 +1,136 @@
+# FASE B5 - Pruebas y piloto
+
+**Estado: verificación local ejecutada; piloto pendiente.** Este documento
+registra los resultados ejecutados en local. Las casillas que requieren entorno
+real (CI, dispositivo, credenciales o pilotaje) permanecen en **Pendiente de
+ejecución** y no se marcan como correctas solo por estar implementadas en el
+código.
+
+Alcance: cierre de B5 (dashboard web, Edge Functions `dashboard`/`health`, RPCs
+`b5_dashboard_*`, CI/CD, Crashlytics/Analytics, pruebas UI y R8) sobre B4, que
+ya está completado.
+
+## 1. Resumen de pruebas
+
+| ID | Suite | Comando / verificacion | Entorno | Estado | Evidencia |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Android unit (`demoDebug`) | `.\gradlew.bat testDemoDebugUnitTest` | Local / CI | Ejecutado localmente | 44 suites / 220 tests, 0 fallos (`app/build/test-results/testDemoDebugUnitTest/`) |
+| T-02 | Android unit (`fullDebug`) | `.\gradlew.bat testFullDebugUnitTest` | Local / CI | Ejecutado localmente | 55 suites / 265 tests, 0 fallos (`app/build/test-results/testFullDebugUnitTest/`) |
+| T-03 | UI Compose/Espresso | `.\gradlew.bat connectedDemoDebugAndroidTest` (CI) y `connectedFullDebugAndroidTest` (local) | Dispositivo/emulador API 34 | Pendiente de ejecución | APKs `androidTest` de ambos flavors compilados; sin dispositivo local |
+| T-04 | Estilo y analisis | `.\gradlew.bat ktlintCheck detekt` | Local / CI | Ejecutado localmente | `BUILD SUCCESSFUL` |
+| T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 %, full 80.53 %; ambas verificaciones obligatorias pasaron |
+| T-06 | Build release con R8 | `.\gradlew.bat assembleFullRelease` con keystore de CI | CI (secretos) | Parcial | R8/shrink ejecutados; `app-full-release-unsigned.apk` generado. Firma real pendiente de secretos |
+| T-07 | Dashboard | `npm ci && npm run typecheck && npm run lint && npm run format:check && npm run test -- --run && npm run build` | Local / job `dashboard` | Ejecutado localmente | 54/54 tests, sin `any`, build OK; cobertura informativa 80.52 % statements |
+| T-08 | Edge Functions (Deno) | `deno fmt --check && deno lint && deno test && deno check dashboard/index.ts health/index.ts` | Local / job `backend` | Ejecutado localmente | 83/83 tests, 0 fallos; fmt/lint/check OK |
+| T-09 | SQL y RLS | `supabase db reset && supabase test db` (o `./supabase/dev/run_local_checks.ps1`) | Local supabase | Parcial | Harness SQL local: 157 PASS, migraciones/seed/pruebas aplicados. `supabase db reset` pendiente (CLI no instalada; CI la ejecuta) |
+| T-10 | CI completa | Jobs `android`, `backend`, `dashboard` e `instrumented`; distribucion de `fullRelease` en `develop` | GitHub Actions | Pendiente de ejecución | — |
+| T-11 | CD backend | `cd-backend.yml` en `main` con aprobacion manual de `production` | GitHub Actions | Pendiente de ejecución | — |
+| T-12 | Health monitor | `health.yml`: cron 10 min, timeout 3 s, cuerpo ISO 8601 | Staging / produccion | Pendiente de ejecución | — |
+| T-13 | Smoke App Distribution | Instalar build del grupo de testers y completar login + ruta + entrega | Dispositivo piloto | Pendiente de ejecución | — |
+
+Fecha de verificación local: **2026-11-28**.
+Responsable del piloto: **Pendiente de asignar**.
+Resultado global: verificación local **OK**; CI, pruebas instrumentadas y
+piloto **Pendiente de ejecución**.
+
+## 2. Cobertura
+
+Umbral obligatorio segun `AGENTS.md`: **>= 80 % en `domain` y `data`**. Los
+reportes se generan con `jacocoDebugUnitTestReport` y
+`jacocoFullDebugUnitTestReport`. Las tareas `jacocoTestCoverageVerification` y
+`jacocoFullDebugUnitTestCoverageVerification` son obligatorias (sin flags) y
+rompen el build si la cobertura baja del umbral.
+
+| Modulo | Paquete / ruta | Cobertura minima | Cobertura obtenida | Estado |
+| --- | --- | --- | --- | --- |
+| Android `domain` + `data` (`demoDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 83.60 % (9.699/11.601 instrucciones) | Ejecutado localmente |
+| Android `domain` + `data` (`fullDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 80.53 % (13.374/16.607 instrucciones) | Ejecutado localmente |
+| Dashboard | `dashboard/src/**` (vitest coverage) | Informativo | 80.52 % statements, 85.32 % branches | Ejecutado localmente |
+| Backend compartido | `backend/supabase/functions/_shared/**` | Informativo | No medido | Sin reporte de cobertura Deno |
+
+Si algun modulo obligatorio queda por debajo del 80 %, el PR no se aprueba y
+no se crea la rama `release/*` ni el tag `v*`.
+
+## 3. Pendientes
+
+- [ ] Credenciales reales de Firebase Auth y Supabase para los cuatro roles.
+- [ ] Token Firebase valido para llamar a `POST /dashboard` en pruebas.
+- [ ] Secretos de CI configurados (no se registran valores en este documento).
+- [ ] Keystore de release restaurado desde `KEYSTORE_BASE64` en el runner.
+- [ ] Grupo de testers de App Distribution y dispositivos del piloto.
+- [ ] Capturas reales para los marcadores de
+      [docs/MANUAL_USUARIO.md](MANUAL_USUARIO.md).
+- [ ] Medir p95 de `route_updates.calc_ms` (objetivo <= 5 s) con carga real.
+- [ ] Verificar expiracion efectiva de URLs firmadas (TTL 3600 s).
+- [ ] Ejecucion de T-03 (instrumentadas), T-10 a T-13 (CI/CD y smoke) y del
+      piloto P-01 a P-23 con evidencia adjunta.
+- [ ] Verificacion end-to-end dashboard ↔ Supabase/Firebase con credenciales
+      reales (el backend usa el UID verificado del token Firebase).
+- [ ] Firma real del `fullRelease` desde `KEYSTORE_BASE64` y distribucion al
+      grupo de testers.
+- [ ] Aprobacion manual de `production` en `cd-backend.yml`.
+
+## 4. Piloto de tres rutas en La Paz
+
+Escenario: tres rutas de un dia en zonas de La Paz, con conductores sembrados
+`jquispe` (R1), `jramirez` (R2) y `cmamani` (R3). Las tiendas son Sopocachi,
+Miraflores y San Pedro (usuarios de tienda segun el seed). Los nombres de
+conductor/tienda coinciden con [docs/modelo-datos.md](modelo-datos.md).
+
+| Ruta | Zona | Conductor | Tiendas | Caso principal |
+| --- | --- | --- | --- | --- |
+| R1 | Sopocachi | `jquispe` | Sopocachi y una segunda parada | Entrega completa, evidencia y recepcion de tienda |
+| R2 | Miraflores | `jramirez` | Miraflores y dos paradas mas | Entrega parcial, incidencia alta y recalculo |
+| R3 | San Pedro | `cmamani` | San Pedro y una segunda parada | Offline, reintento e idempotencia |
+
+Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
+`dashboard` y `health` desplegadas, build `fullRelease` distribuido (o
+`app-full-debug.apk` local) instalado y permiso de notificaciones concedido
+(Android 13+).
+
+### Checklist de ejecucion
+
+| ID | Verificacion | Pasos y resultado esperado | Estado |
+| --- | --- | --- | --- |
+| P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | Pendiente de ejecución |
+| P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | Pendiente de ejecución |
+| P-03 | Login store en Android | Entrar como la tienda de Sopocachi; solo ve sus pedidos | Pendiente de ejecución |
+| P-04 | Creacion de carga R1 | Logistica aprueba pedidos y crea la carga con conductor/vehiculo; se validan capacidad y carga activa unica | Pendiente de ejecución |
+| P-05 | Optimizacion R1 | Calcular ruta por vecino mas cercano; una parada por establecimiento, ETA y `total_km` visibles | Pendiente de ejecución |
+| P-06 | Inicio de ruta y GPS R1 | Pulsar **Iniciar ruta**; se registran posiciones cada 30 s y aparece en supervision | Pendiente de ejecución |
+| P-07 | Entrega completa R1 | Registrar entrega completa con foto y firma; se sube al bucket privado y la parada pasa a `completed` | Pendiente de ejecución |
+| P-08 | Recepcion de tienda R1 | La tienda confirma su pedido; no puede confirmar pedidos ajenos; historial muestra evidencia firmada TTL 3600 | Pendiente de ejecución |
+| P-09 | Entrega parcial R2 | Entregar 8 de 12 unidades, 4 pendientes; `delivery_items` guarda ambas cantidades y el pedido queda `partial` | Pendiente de ejecución |
+| P-10 | Pendientes derivados R2 | En dashboard y app, la parada sin entrega aparece como pendiente; **no** existe fila `deliveries` con estado pendiente | Pendiente de ejecución |
+| P-11 | Incidencia alta R2 | Registrar incidencia `high` con descripcion; se dispara recalculo y notificacion FCM al conductor y logistica | Pendiente de ejecución |
+| P-12 | Desvio y recalculo R2 | Provocar desvio > 300 m en dos posiciones consecutivas; se reordenan solo pendientes, sube `version` y `calc_ms` <= 5000 ms (p95) | Pendiente de ejecución |
+| P-13 | Corrimiento de ETA R2 | Verificar notificacion critica por shift de ETA >= 15 min (RN-15) y evento `recalculo_recibido` | Pendiente de ejecución |
+| P-14 | Offline R3 | Con modo avion, abrir ruta cacheada, registrar entrega e incidencia; la app muestra **Pendiente de sincronizar** tras cerrar y reabrir | Pendiente de ejecución |
+| P-15 | Sync R3 y reintento | Al recuperar red, WorkManager sube evidencia y envia entrega/incidencia con el mismo `client_id`; no hay duplicados | Pendiente de ejecución |
+| P-16 | Supervision Android | Logistica ve R1/R2/R3 activas con próxima parada y ETA; polling de 15 s y cache offline | Pendiente de ejecución |
+| P-17 | Dashboard flota (admin) | Abrir mapa Leaflet; marcadores con patente, conductor, estado y ultima posicion de las rutas activas | Pendiente de ejecución |
+| P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | Pendiente de ejecución |
+| P-19 | Detalle y evidencia | Abrir detalle de R1 y R2; fotos/firmas se muestran con URLs firmadas de TTL 3600 | Pendiente de ejecución |
+| P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | Pendiente de ejecución |
+| P-21 | Health y monitor | `GET /health` responde 200 en < 3 s; `POST` responde 405 con `Allow: GET, HEAD` | Pendiente de ejecución |
+| P-22 | Observabilidad | Eventos `ruta_iniciada`, `ruta_finalizada`, `parada_completada`, `incidencia_registrada`, `notificacion_abierta` y `recalculo_recibido` presentes; sin PII en parametros | Pendiente de ejecución |
+| P-23 | Seguridad | RLS activo en todas las tablas, `anon` sin acceso, bucket `evidences` privado y `service_role` ausente en cliente | Pendiente de ejecución |
+
+### Criterios de aceptacion del piloto
+
+- Los 23 checks estan ejecutados con evidencia adjunta; ninguno queda en
+  **Pendiente de ejecución** al cierre.
+- No hay duplicados por `client_id`, ni entregas pendientes insertadas como
+  filas en `deliveries`.
+- p95 de recalculo <= 5 s y sin reordenacion de paradas ya completadas.
+- `driver` y `store` no pueden usar el dashboard; cada uno ve solo sus datos.
+- No aparecen secretos, tokens ni URLs de evidencia en logs o analytics.
+
+## 5. Registro de hallazgos
+
+| ID | Severidad | Descripcion | Entorno / version | Evidencia | Estado | Responsable |
+| --- | --- | --- | --- | --- | --- | --- |
+| H-01 | Pendiente de ejecución | — | — | — | Pendiente de ejecución | Pendiente de asignar |
+
+Firma del piloto: **Pendiente de ejecución**.
+Fecha de cierre: **Pendiente de ejecución**.

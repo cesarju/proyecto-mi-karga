@@ -284,3 +284,219 @@ deno fmt --check && deno lint
 k6 run -e BASE_URL=https://<project>.supabase.co/functions/v1 \
   -e TOKEN=<firebase-id-token> load-tests/b3_positions_routes.js
 ```
+
+## FASE B5: dashboard y health
+
+Base URL y reglas generales idénticas a las secciones B3/B4: solo HTTPS,
+`Cache-Control: no-store` y respuestas JSON. Las secciones anteriores se
+mantienen vigentes.
+
+### POST /dashboard
+
+Único endpoint de lectura del dashboard web. Todas las acciones se envían como
+JSON con un campo `action`:
+
+```json
+{
+  "action": "deliveries",
+  "status": "partial",
+  "from": "2026-11-21T00:00:00Z",
+  "to": "2026-11-28T23:59:59Z"
+}
+```
+
+| `action` | Parámetros | Respuesta |
+| --- | --- | --- |
+| `session` | ninguno | Objeto plano `uid`, `role`, `name`, `active` del perfil autenticado |
+| `fleet` | ninguno | `drivers[]` (conductor, vehículo, carga, ruta, versión, última posición, próxima parada y ETA) y `totals` (`active`, `available`, `outOfService`) |
+| `deliveries` | `from`, `to`, `status`, `storeId`, `driverId` (opcionales) | `deliveries[]` con entregas reales y pendientes derivadas; sin paginación |
+| `deliveryDetail` | `id` (UUID obligatorio; puede ser id de entrega o de parada pendiente) | `delivery` con ítems, incidencias y URLs firmadas, o `null` |
+| `reportSummary` | `from`, `to` (obligatorios) | `summary` con totales por estado, km, duración y puntualidad |
+| `reportPeriods` | `from`, `to` (obligatorios), `bucket` (`day` por defecto, `week`, `month`) | `periods[]` para gráficas y CSV |
+| `driverPerformance` | `from`, `to` (obligatorios) | `drivers[]` con rendimiento por conductor |
+
+`status` admite `pending`, `completed`, `partial` y `failed`. `pending` se
+sintetiza desde `route_stops` sin entrega asociada; no es una fila de
+`deliveries`. `storeId` debe ser UUID y `driverId` una cadena no vacía. Las
+fechas `from`/`to` aceptan ISO 8601 y `from` no puede ser posterior a `to`.
+
+Ejemplos de respuesta:
+
+```json
+{ "uid": "uid_admin_001", "role": "admin", "name": "Administrador", "active": true }
+```
+
+```json
+{
+  "drivers": [
+    {
+      "driverId": "uid_driver_001",
+      "driverName": "Conductor 1",
+      "vehicleId": "<uuid>",
+      "plate": "1234-ABC",
+      "loadId": "<uuid o external_id>",
+      "routeId": "<uuid o external_id>",
+      "version": 2,
+      "lat": -16.5085,
+      "lng": -68.1290,
+      "speed": 12.5,
+      "recordedAt": "2026-11-28T10:00:00Z",
+      "nextStopId": "<uuid o external_id>",
+      "nextStoreName": "Tienda Sopocachi",
+      "eta": "2026-11-28T10:05:00Z"
+    }
+  ],
+  "totals": { "active": 2, "available": 1, "outOfService": 0 }
+}
+```
+
+```json
+{
+  "deliveries": [
+    {
+      "id": "<uuid>",
+      "status": "partial",
+      "storeName": "Tienda Sopocachi",
+      "driverName": "Conductor 1",
+      "loadId": "<uuid o external_id>",
+      "routeId": "<uuid o external_id>",
+      "seq": 1,
+      "eta": "2026-11-28T10:05:00Z",
+      "createdAt": "2026-11-28T10:05:00Z",
+      "evidenceUrl": "<URL firmada, TTL 3600>",
+      "signatureUrl": "<URL firmada, TTL 3600>",
+      "receivedBy": "Ana Perez"
+    }
+  ]
+}
+```
+
+```json
+{
+  "delivery": {
+    "id": "<uuid>",
+    "status": "partial",
+    "storeName": "Tienda Sopocachi",
+    "driverName": "Conductor 1",
+    "loadId": "<uuid o external_id>",
+    "routeId": "<uuid o external_id>",
+    "createdAt": "2026-11-28T10:05:00Z",
+    "receivedBy": "Ana Perez",
+    "evidenceUrl": "<URL firmada, TTL 3600>",
+    "signatureUrl": "<URL firmada, TTL 3600>",
+    "items": [ { "productName": "Leche 1 L", "qtyDelivered": 8, "qtyPending": 4 } ],
+    "incidents": [ { "type": "retraso", "severity": "high", "description": "Bloqueo de via", "createdAt": "2026-11-28T10:04:00Z" } ]
+  }
+}
+```
+
+```json
+{
+  "summary": {
+    "total": 27,
+    "completed": 20,
+    "pending": 3,
+    "partial": 3,
+    "failed": 1,
+    "distanceKm": 84.6,
+    "durationMinutes": 320.5,
+    "onTime": 21,
+    "late": 3
+  }
+}
+```
+
+```json
+{
+  "periods": [
+    { "period": "2026-11-28", "total": 10, "completed": 8, "pending": 1, "partial": 1, "failed": 0, "distanceKm": 24.3, "durationMinutes": 95.2 }
+  ]
+}
+```
+
+```json
+{
+  "drivers": [
+    { "driverId": "uid_driver_001", "driverName": "Conductor 1", "total": 9, "completed": 8, "partial": 1, "failed": 0, "distanceKm": 31.2, "durationMinutes": 120.4, "highIncidents": 1, "completionRate": 0.8889 }
+  ]
+}
+```
+
+#### Autorización y errores
+
+- Requiere `Authorization: Bearer <firebase-id-token>` y un perfil activo en
+  `public.users` con rol `admin` o `logistics`. Un token de `driver` o `store`
+  devuelve 403 aunque sea válido.
+- Las RPCs B5 se invocan desde la Edge Function; el navegador nunca recibe la
+  `service_role` ni accede directamente a tablas protegidas.
+- Sobre `/dashboard` solo se admite `POST`; otro método responde 405 con
+  `Allow: POST`.
+- Sobre `/health` se admiten `GET` y `HEAD`; otro método responde 405 con
+  `Allow: GET, HEAD`.
+- Un `id` de `deliveryDetail` que no existe devuelve `200` con
+  `{ "delivery": null }`, no un 404.
+
+Sobre la misma forma de error uniforme de las secciones B3/B4:
+
+```json
+{ "error": { "code": "forbidden", "message": "Rol no autorizado para esta operacion." } }
+```
+
+| HTTP | `code` | Significado |
+| --- | --- | --- |
+| 400 | `insecure_request` / `invalid_body` | Falta HTTPS o el cuerpo no es un objeto JSON |
+| 401 | `unauthorized` / `invalid_token` | Falta token o es inválido/expirado |
+| 403 | `forbidden` / `inactive_user` | Rol no permitido, usuario inactivo o sin perfil en MiKarga |
+| 405 | `method_not_allowed` | Método incorrecto (ver cabecera `Allow`) |
+| 422 | `invalid_action` / `invalid_status` / `invalid_store_id` / `invalid_driver_id` / `invalid_id` / `invalid_range` / `invalid_bucket` | Validación de parámetros B5 |
+| 500 | `internal_error` | Fallo al consultar las RPCs o al firmar evidencias |
+
+#### URLs de evidencia firmadas
+
+`deliveryDetail` (y el listado `deliveries`) devuelve `evidenceUrl` y
+`signatureUrl` generadas por la Edge Function con `service_role` sobre el bucket
+privado `evidences`. El TTL es de **3600 segundos**. Las URLs son temporales: no
+se guardan en la base de datos, no se registran en logs y el dashboard debe
+volver a pedirlas cuando expiren. Storage mantiene RLS: una URL firmada no
+equivale a acceso directo al objeto.
+
+### GET /health
+
+Endpoint público de disponibilidad, sin autenticación y sin secretos. Lo consulta
+`health.yml` cada 10 minutos con un timeout de 3 segundos (SLO de respuesta).
+
+```http
+GET /functions/v1/health
+HEAD /functions/v1/health
+```
+
+Respuesta correcta de `GET`:
+
+```json
+{ "status": "ok", "time": "2026-11-28T15:00:00.000Z" }
+```
+
+- `200`: `status` es `ok` y `time` es una marca ISO 8601 en UTC. `HEAD` responde
+  `200` sin cuerpo.
+- `405`: método distinto de `GET`/`HEAD`, con cabecera `Allow: GET, HEAD` y el
+  sobre de error `method_not_allowed`.
+- `400`: petición sin HTTPS (`insecure_request`).
+- No requiere token, no lee datos de negocio y responde `Cache-Control: no-store`.
+- `health.yml` usa `PRODUCTION_SUPABASE_URL` y `curl --max-time 3`: exige código
+  200 y `.status == "ok"`; el `time` se usa como referencia, no como condición.
+- Un `200` confirma que la función está desplegada y responde; no sustituye las
+  pruebas de RLS, sincronización ni reglas de negocio.
+
+### Verificación B5
+
+```bash
+cd backend/supabase/functions
+deno fmt --check && deno lint && deno test
+deno check dashboard/index.ts health/index.ts
+
+curl -i -m 3 https://<project>.supabase.co/functions/v1/health
+curl -i -X POST -m 3 https://<project>.supabase.co/functions/v1/health
+```
+
+El monitor y la respuesta ante fallos se describen en
+[docs/MONITOREO.md](MONITOREO.md).

@@ -1,7 +1,13 @@
 # Modelo de datos - MiKarga
 
-Documento de referencia del esquema PostgreSQL de MiKarga (Fase 1).
-Fuente de verdad: `backend/supabase/migrations/`.
+Documento de referencia del esquema PostgreSQL de MiKarga (estado FASE B5; B1 a
+B4 completos). Fuente de verdad: `backend/supabase/migrations/`.
+
+Las secciones 1 a 10 describen el modelo base y sus reglas. La sección 11
+añade el catálogo de consultas B5
+(`20261128150000_b5_dashboard_queries.sql`), sus índices de apoyo y las dos
+convenciones de reportes más importantes: entregas pendientes derivadas de
+`route_stops` y métricas de distancia/tiempo tomadas de `routes`.
 
 - Motor: PostgreSQL 15+ (Supabase).
 - Claves primarias: `uuid` con `gen_random_uuid()`, salvo `users.id`, que es el
@@ -263,3 +269,80 @@ Sin Docker (verificacion local equivalente):
 El script recrea `mikarga_local` en el PostgreSQL local, aplica
 `dev/local_bootstrap.sql` (roles `anon`/`authenticated`, `auth.jwt()` y tablas
 minimas de `storage`), las migraciones, el seed y las pruebas.
+
+## 11. FASE B5: consultas del dashboard
+
+La migración `20261128150000_b5_dashboard_queries.sql` agrega índices y
+funciones de lectura: **no crea tablas ni vistas nuevas** y no modifica
+migraciones ya aplicadas. Las RPCs son `security definer`, usan
+`search_path = public, pg_temp` y tienen `execute` **solo para `service_role`**
+(revocado a `public`, `anon` y `authenticated`). Cada una llama primero a
+`b5_assert_dashboard_access(p_uid)`, que exige un perfil activo con rol
+`admin` o `logistics`. La Edge Function valida el ID token y pasa el UID ya
+verificado, por lo que PostgREST no expone estas consultas a los clientes.
+
+### Catálogo de RPCs
+
+| RPC | Argumentos tras `p_uid` | Uso |
+| --- | --- | --- |
+| `b5_assert_dashboard_access` | `text` | Guard de rol activo `admin`/`logistics` |
+| `b5_dashboard_fleet` | — | Conductores en recorrido activo con última posición, próxima parada y ETA; totales de vehículos |
+| `b5_dashboard_deliveries` | `p_from`, `p_to` (`timestamptz`), `p_status` (`text`), `p_store_id` (`uuid`), `p_driver_id` (`text`) | Listado filtrable de entregas reales y pendientes derivadas |
+| `b5_dashboard_delivery_detail` | `p_id` (`uuid`) | Entrega o parada pendiente con ítems e incidencias |
+| `b5_dashboard_report_summary` | `p_from`, `p_to` (`timestamptz`) | Totales por estado, km, duración y puntualidad |
+| `b5_dashboard_report_periods` | `p_from`, `p_to` (`timestamptz`), `p_bucket` (`day`/`week`/`month`) | Series para gráficas y CSV |
+| `b5_dashboard_driver_performance` | `p_from`, `p_to` (`timestamptz`) | Entregas, km, tiempo, incidencias altas y tasa de finalización por conductor |
+
+La acción `session` no tiene RPC: la Edge Function lee directamente
+`users.name` para el UID autenticado y devuelve `uid`, `role`, `name` y
+`active`. Los contratos HTTP están en [docs/api.md](api.md).
+
+### Índices de apoyo
+
+Además de los índices de la sección 4 (en particular
+`vehicle_positions(route_id, recorded_at desc)`, usado para la última posición
+de la flota), la migración B5 crea:
+
+| Índice | Columnas | Consulta que lo necesita |
+| --- | --- | --- |
+| `b5_deliveries_status_created_idx` | `deliveries (status, created_at)` | Filtros del listado de entregas |
+| `b5_route_stops_status_created_idx` | `route_stops (status, created_at)` | Derivación de paradas pendientes |
+| `b5_routes_started_finished_idx` | `routes (started_at, finished_at)` | Reportes por periodo y duración |
+| `b5_loads_status_created_idx` | `loads (status, created_at)` | Cargas de la flota |
+| `b5_incidents_severity_created_idx` | `incidents (severity, created_at)` | Incidencias altas y conteo por periodo |
+
+### Entregas pendientes: se derivan, no se insertan
+
+`delivery_status` solo admite `completed`, `partial` y `failed`. Por tanto una
+entrega **pendiente no es una fila de `deliveries`**: es una parada pendiente o
+arribada sin entrega registrada. El cálculo canónico es:
+
+```sql
+select rs.id as stop_id, rs.route_id, rs.store_id, rs.eta
+from public.route_stops rs
+left join public.deliveries d on d.route_stop_id = rs.id
+where rs.status in ('pending', 'arrived')
+  and d.id is null;
+```
+
+Las RPCs B5 aplican la misma regla y **sintetizan** una fila con
+`status = 'pending'` usando el `id` de la parada. Por eso `deliveryDetail`
+acepta tanto el UUID de una entrega como el UUID de una parada pendiente, sin
+insertar nada en `deliveries`. Esto mantiene la idempotencia del sync B4 y
+garantiza que dashboard y app muestren el mismo significado de "pendiente".
+
+### Métricas de reportes
+
+- **Distancia:** se usa `routes.total_km` (suma por ruta, sin duplicar rutas).
+  No se suma la distancia entre posiciones GPS ni la cantidad de ítemes.
+- **Tiempo:** se usa `routes.started_at` y `routes.finished_at`
+  (`duration_minutes = extract(epoch from (finished_at - started_at)) / 60`).
+  Si falta alguna marca se cuenta 0; las rutas sin `started_at` no se tratan
+  como ejecutadas.
+- **Puntualidad:** `onTime` cuenta entregas con `eta` nula o `created_at <= eta`;
+  `late` cuenta las que superan la ETA. Los pendientes se excluyen de ambas.
+- **Rendimiento:** `highIncidents` cuenta incidencias `high`/`critical` y
+  `completionRate` es `completed / total` (0 cuando no hay datos).
+- **Seguridad:** el dashboard no elude RLS. La Edge Function usa el rol de
+  servicio para invocar las RPCs y firmar las rutas de `evidences` con TTL de
+  3600 s; la `service_role` nunca llega al navegador ni a la app.
