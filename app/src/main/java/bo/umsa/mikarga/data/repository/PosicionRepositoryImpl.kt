@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Implementacion del repositorio de posiciones basada en Room. */
+/** Implementacion del repositorio de posiciones basada en Room (offline-first). */
 @Singleton
 class PosicionRepositoryImpl
     @Inject
@@ -17,6 +17,11 @@ class PosicionRepositoryImpl
         private val posicionDao: PosicionDao,
     ) : PosicionRepository {
         override fun pendientes(): Flow<List<Posicion>> = posicionDao.pendientes().map { filas -> filas.map { fila -> fila.aDominio() } }
+
+        override fun contarPendientes(): Flow<Int> = posicionDao.contarPendientes()
+
+        override suspend fun obtenerPendientes(limite: Int): List<Posicion> =
+            posicionDao.obtenerPendientes(limite).map { fila -> fila.aDominio() }
 
         override suspend fun guardar(posicion: Posicion) {
             posicionDao.insertar(posicion.aEntidad())
@@ -35,6 +40,7 @@ class PosicionRepositoryImpl
                 latitud = latitud,
                 longitud = longitud,
                 timestamp = timestamp,
+                clientId = clientId,
                 sincronizada = sincronizada,
             )
 
@@ -45,6 +51,7 @@ class PosicionRepositoryImpl
                 latitud = latitud,
                 longitud = longitud,
                 timestamp = timestamp,
+                clientId = clientId,
                 sincronizada = sincronizada,
             )
     }

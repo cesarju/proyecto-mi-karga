@@ -8,7 +8,7 @@ import bo.umsa.mikarga.data.local.entity.PosicionEntity
 /** Base de datos local Room de MiKarga (offline-first). */
 @Database(
     entities = [PosicionEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class MiKargaDatabase : RoomDatabase() {
