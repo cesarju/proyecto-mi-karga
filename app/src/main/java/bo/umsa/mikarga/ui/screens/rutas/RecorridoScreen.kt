@@ -2,6 +2,8 @@ package bo.umsa.mikarga.ui.screens.rutas
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,9 +59,31 @@ fun RecorridoScreen(
     LaunchedEffect(conductorId) { viewModel.inicializar(conductorId) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    val gpsViewModel: GpsViewModel = hiltViewModel()
+    val estadoGps by gpsViewModel.estado.collectAsStateWithLifecycle()
+    val permisosUbicacion =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { resultados ->
+            gpsViewModel.onResultadoPermisos(resultados.values.all { concedido -> concedido })
+        }
+    LaunchedEffect(Unit) { gpsViewModel.refrescar() }
+
     if (!estado.gpsVerificado) {
-        PermisoGpsScreen(alContinuar = viewModel::confirmarGps, alVolver = alVolver)
+        PermisoGpsScreen(
+            alContinuar = { viewModel.confirmarGps(estadoGps.listo) },
+            alVolver = alVolver,
+            estadoGps = estadoGps,
+            alSolicitar = { permisosUbicacion.launch(gpsViewModel.permisos().toTypedArray()) },
+        )
         return
+    }
+
+    val cargaId = estado.ruta?.cargaId
+    LaunchedEffect(estado.enRecorrido, cargaId) {
+        if (estado.enRecorrido && cargaId != null) {
+            gpsViewModel.iniciar(cargaId)
+        } else {
+            gpsViewModel.detener()
+        }
     }
 
     val context = LocalContext.current

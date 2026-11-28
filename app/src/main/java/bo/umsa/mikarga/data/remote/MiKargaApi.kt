@@ -8,19 +8,25 @@ import bo.umsa.mikarga.data.remote.dto.CargaDto
 import bo.umsa.mikarga.data.remote.dto.CargaEstadoRpc
 import bo.umsa.mikarga.data.remote.dto.EstablecimientoDto
 import bo.umsa.mikarga.data.remote.dto.EstablecimientoEscrituraDto
+import bo.umsa.mikarga.data.remote.dto.OptimizarRutaRequestDto
 import bo.umsa.mikarga.data.remote.dto.PedidoActualizarRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoCrearRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoDto
+import bo.umsa.mikarga.data.remote.dto.PosicionLoteDto
+import bo.umsa.mikarga.data.remote.dto.PosicionSyncResultadoDto
 import bo.umsa.mikarga.data.remote.dto.ProductoDto
 import bo.umsa.mikarga.data.remote.dto.ProductoEscrituraDto
+import bo.umsa.mikarga.data.remote.dto.RecalcularRutaRequestDto
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameRequest
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameResponse
+import bo.umsa.mikarga.data.remote.dto.RutaRemoteDto
 import bo.umsa.mikarga.data.remote.dto.TiendaDto
 import bo.umsa.mikarga.data.remote.dto.UsuarioDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEscrituraDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEstadoRpc
 import kotlinx.serialization.Serializable
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -211,4 +217,25 @@ interface MiKargaApi {
     suspend fun cambiarEstadoVehiculo(
         @Body body: VehiculoEstadoRpc,
     ): VehiculoDto
+
+    // --- FASE B3: sincronizacion de posiciones y motor de rutas -------------
+    @POST("functions/v1/positions")
+    suspend fun sincronizarPosiciones(
+        @Body lote: PosicionLoteDto,
+    ): Response<PosicionSyncResultadoDto>
+
+    @POST("functions/v1/routes/optimize")
+    suspend fun optimizarRuta(
+        @Body solicitud: OptimizarRutaRequestDto,
+    ): RutaRemoteDto
+
+    @POST("functions/v1/routes/recalculate")
+    suspend fun recalcularRutaRemota(
+        @Body solicitud: RecalcularRutaRequestDto,
+    ): RutaRemoteDto
+
+    @GET("functions/v1/routes/alternatives")
+    suspend fun alternativasRuta(
+        @Query("route_id") routeId: String,
+    ): RutaRemoteDto
 }

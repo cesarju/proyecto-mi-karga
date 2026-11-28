@@ -89,7 +89,13 @@ class RegistrarIncidenciaUseCase
                 ruta.paradas.firstOrNull { it.id == paradaId }?.coordenada
                     ?: ruta.siguiente?.coordenada
                     ?: ruta.planta
-            val recalculo = recalcular(ruta, posicion, MotivoCambio.INCIDENCIA_GRAVE)
+            val recalculo =
+                recalcular(
+                    ruta = ruta,
+                    posicion = posicion,
+                    motivo = MotivoCambio.INCIDENCIA_GRAVE,
+                    incidenciaGrave = true,
+                )
             rutas.guardar(recalculo.ruta)
             return ResultadoRegistroIncidencia(guardada, recalculo)
         }

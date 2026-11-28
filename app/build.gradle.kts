@@ -278,6 +278,9 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
+    // GPS real solo en el flavor full (demo conserva el simulador local)
+    add("fullImplementation", libs.play.services.location)
+
     // Red
     implementation(libs.retrofit)
     implementation(libs.retrofit.serialization)

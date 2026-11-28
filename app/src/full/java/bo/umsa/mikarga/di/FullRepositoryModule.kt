@@ -4,10 +4,10 @@ import bo.umsa.mikarga.data.fake.FakeEntregaRepository
 import bo.umsa.mikarga.data.fake.FakeIncidenciaRepository
 import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
 import bo.umsa.mikarga.data.fake.FakeRutaRepository
-import bo.umsa.mikarga.data.fake.FakeSimulacionRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.data.fake.NotificacionLocalService
+import bo.umsa.mikarga.data.remote.RemoteRoutingServiceImpl
 import bo.umsa.mikarga.data.repository.AuthRepositoryImpl
 import bo.umsa.mikarga.data.repository.CargaRepositoryImpl
 import bo.umsa.mikarga.data.repository.EstablecimientoRepositoryImpl
@@ -15,6 +15,8 @@ import bo.umsa.mikarga.data.repository.PedidoRepositoryImpl
 import bo.umsa.mikarga.data.repository.ProductoRepositoryImpl
 import bo.umsa.mikarga.data.repository.UserRepositoryImpl
 import bo.umsa.mikarga.data.repository.VehiculoRepositoryImpl
+import bo.umsa.mikarga.data.sync.SimulacionRepositoryReal
+import bo.umsa.mikarga.data.sync.SincronizadorPosicionesImpl
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
 import bo.umsa.mikarga.domain.repository.EntregaRepository
@@ -29,11 +31,15 @@ import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
 import bo.umsa.mikarga.domain.service.NotificationService
+import bo.umsa.mikarga.domain.service.RastreoGps
 import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RelojSistema
+import bo.umsa.mikarga.domain.service.RemoteRoutingService
 import bo.umsa.mikarga.domain.service.RoutingService
+import bo.umsa.mikarga.domain.service.SincronizadorPosiciones
 import bo.umsa.mikarga.domain.service.TemporizadorCorrutinas
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
+import bo.umsa.mikarga.location.RastreoGpsImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -84,7 +90,7 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun enlazarSimulacionRepository(impl: FakeSimulacionRepository): SimulacionRepository
+    abstract fun enlazarSimulacionRepository(impl: SimulacionRepositoryReal): SimulacionRepository
 
     @Binds
     @Singleton
@@ -104,7 +110,19 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun enlazarRastreoGps(impl: RastreoGpsImpl): RastreoGps
+
+    @Binds
+    @Singleton
+    abstract fun enlazarSincronizadorPosiciones(impl: SincronizadorPosicionesImpl): SincronizadorPosiciones
+
+    @Binds
+    @Singleton
     abstract fun enlazarRoutingService(impl: MotorRutasLocal): RoutingService
+
+    @Binds
+    @Singleton
+    abstract fun enlazarRemoteRoutingService(impl: RemoteRoutingServiceImpl): RemoteRoutingService
 
     @Binds
     @Singleton

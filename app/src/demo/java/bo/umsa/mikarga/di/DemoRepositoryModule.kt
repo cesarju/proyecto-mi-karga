@@ -15,6 +15,8 @@ import bo.umsa.mikarga.data.fake.FakeVehiculoRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.data.fake.NotificacionLocalService
+import bo.umsa.mikarga.data.fake.RastreoGpsDemo
+import bo.umsa.mikarga.data.fake.SincronizadorPosicionesDemo
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
 import bo.umsa.mikarga.domain.repository.EntregaRepository
@@ -29,9 +31,13 @@ import bo.umsa.mikarga.domain.repository.UserRepository
 import bo.umsa.mikarga.domain.repository.VehiculoRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
 import bo.umsa.mikarga.domain.service.NotificationService
+import bo.umsa.mikarga.domain.service.RastreoGps
 import bo.umsa.mikarga.domain.service.Reloj
 import bo.umsa.mikarga.domain.service.RelojSistema
+import bo.umsa.mikarga.domain.service.RemoteRoutingService
+import bo.umsa.mikarga.domain.service.RemoteRoutingServiceLocal
 import bo.umsa.mikarga.domain.service.RoutingService
+import bo.umsa.mikarga.domain.service.SincronizadorPosiciones
 import bo.umsa.mikarga.domain.service.TemporizadorCorrutinas
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
 import dagger.Binds
@@ -98,7 +104,19 @@ abstract class DemoRepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun enlazarRastreoGps(impl: RastreoGpsDemo): RastreoGps
+
+    @Binds
+    @Singleton
+    abstract fun enlazarSincronizadorPosiciones(impl: SincronizadorPosicionesDemo): SincronizadorPosiciones
+
+    @Binds
+    @Singleton
     abstract fun enlazarRoutingService(impl: MotorRutasLocal): RoutingService
+
+    @Binds
+    @Singleton
+    abstract fun enlazarRemoteRoutingService(impl: RemoteRoutingServiceLocal): RemoteRoutingService
 
     @Binds
     @Singleton

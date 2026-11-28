@@ -28,6 +28,7 @@ import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.service.NotificationService
 import bo.umsa.mikarga.domain.service.Reloj
+import bo.umsa.mikarga.domain.service.RemoteRoutingService
 import bo.umsa.mikarga.domain.service.RoutingService
 import javax.inject.Inject
 
@@ -39,6 +40,7 @@ class CalcularRutaUseCase
         private val pedidos: PedidoRepository,
         private val establecimientos: EstablecimientoRepository,
         private val routing: RoutingService,
+        private val remoto: RemoteRoutingService,
         private val rutas: RutaRepository,
     ) {
         suspend operator fun invoke(
@@ -69,12 +71,17 @@ class CalcularRutaUseCase
             if (paradas.isEmpty()) {
                 throw ErrorDominio(CodigoError.VALIDACION, "La carga no tiene establecimientos para visitar.")
             }
+            // B3: el motor remoto tiene prioridad; sin red se mantiene el local.
             val calculada =
-                routing.calcular(
+                remoto.optimizar(
                     planta = ParametrosRuta.PLANTA,
                     paradas = paradas,
-                    velocidadKmH = velocidadKmH,
                 )
+                    ?: routing.calcular(
+                        planta = ParametrosRuta.PLANTA,
+                        paradas = paradas,
+                        velocidadKmH = velocidadKmH,
+                    )
             return rutas.guardar(
                 calculada.copy(cargaId = carga.id, conductorId = carga.conductorId.orEmpty()),
             )
@@ -150,6 +157,7 @@ class RecalcularRutaUseCase
     @Inject
     constructor(
         private val routing: RoutingService,
+        private val remoto: RemoteRoutingService,
         private val reloj: Reloj,
         private val notificador: NotificationService,
     ) {
@@ -159,28 +167,51 @@ class RecalcularRutaUseCase
             motivo: MotivoCambio,
             penalizacion: PenalizacionTrafico? = null,
             alternativa: Boolean = false,
+            historial: List<Coordenada> = emptyList(),
+            incidenciaGrave: Boolean = false,
+            cargaModificada: Boolean = false,
         ): ResultadoRecalculo {
             val inicio = reloj.ahoraMillis()
             val recalculada =
-                routing.recalcular(
-                    ruta = ruta,
-                    posicion = posicion,
-                    velocidadKmH = ParametrosRuta.VELOCIDAD_URBANA_KMH,
-                    penalizacion = penalizacion,
-                    alternativa = alternativa,
-                )
-            val tiempoMs = reloj.ahoraMillis() - inicio
-            val otra =
-                if (penalizacion == null) {
-                    null
-                } else {
-                    routing.recalcular(
+                remoto
+                    .recalcular(
+                        ruta = ruta,
+                        posicion = posicion,
+                        penalizacion = penalizacion,
+                        alternativa = alternativa,
+                        historial = historial,
+                        incidenciaGrave = incidenciaGrave,
+                        cargaModificada = cargaModificada,
+                    )
+                    ?: routing.recalcular(
                         ruta = ruta,
                         posicion = posicion,
                         velocidadKmH = ParametrosRuta.VELOCIDAD_URBANA_KMH,
                         penalizacion = penalizacion,
-                        alternativa = true,
+                        alternativa = alternativa,
                     )
+            val tiempoMs = reloj.ahoraMillis() - inicio
+            val otra =
+                if (penalizacion == null || alternativa) {
+                    null
+                } else {
+                    remoto
+                        .recalcular(
+                            ruta = ruta,
+                            posicion = posicion,
+                            penalizacion = penalizacion,
+                            alternativa = true,
+                            historial = historial,
+                            incidenciaGrave = incidenciaGrave,
+                            cargaModificada = cargaModificada,
+                        )
+                        ?: routing.recalcular(
+                            ruta = ruta,
+                            posicion = posicion,
+                            velocidadKmH = ParametrosRuta.VELOCIDAD_URBANA_KMH,
+                            penalizacion = penalizacion,
+                            alternativa = true,
+                        )
                 }
             val resultado =
                 ResultadoRecalculo(
@@ -250,7 +281,15 @@ class RegistrarPosicionUseCase
             if (!deteccion.hayCambio || motivo == null) {
                 return ResultadoPosicion(estado = deteccion.estado, deteccion = deteccion)
             }
-            val resultado = recalcular(ruta, posicion, motivo)
+            val resultado =
+                recalcular(
+                    ruta = ruta,
+                    posicion = posicion,
+                    motivo = motivo,
+                    historial = estado.posicionAnterior?.let(::listOf) ?: emptyList(),
+                    incidenciaGrave = incidenciaGrave,
+                    cargaModificada = cargaModificada,
+                )
             rutas.guardar(resultado.ruta)
             return ResultadoPosicion(
                 estado = deteccion.estado,

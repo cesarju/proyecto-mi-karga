@@ -83,6 +83,8 @@ enum class MotivoCambio {
 /** Estado del detector entre lecturas consecutivas del GPS. */
 data class EstadoDeteccion(
     val posicionesFueraRutaConsecutivas: Int = 0,
+    /** Ultima lectura valida, necesaria para enviar dos posiciones al backend. */
+    val posicionAnterior: Coordenada? = null,
 )
 
 /** Resultado de evaluar una posicion frente a la ruta vigente. */

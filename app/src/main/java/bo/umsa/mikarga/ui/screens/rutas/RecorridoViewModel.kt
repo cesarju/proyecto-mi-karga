@@ -143,13 +143,23 @@ class RecorridoViewModel
             }
         }
 
-        /** Verificacion simulada del GPS y de permisos previa al inicio. */
-        fun confirmarGps() {
+        /**
+         * Verificacion previa al inicio. En demo se llama sin argumentos (todo simulado);
+         * en full la pantalla pasa el estado real de permisos y GPS.
+         */
+        fun confirmarGps(gpsListo: Boolean = true) {
             _estado.update {
-                it.copy(
-                    gpsVerificado = true,
-                    mensaje = "GPS y permisos simulados verificados. Puedes iniciar el recorrido.",
-                )
+                if (gpsListo) {
+                    it.copy(
+                        gpsVerificado = true,
+                        mensaje = "GPS y permisos verificados. Puedes iniciar el recorrido.",
+                    )
+                } else {
+                    it.copy(
+                        gpsVerificado = false,
+                        mensaje = "Activa el GPS y concede los permisos de ubicacion para continuar.",
+                    )
+                }
             }
         }
 

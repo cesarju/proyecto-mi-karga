@@ -18,15 +18,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import bo.umsa.mikarga.domain.service.EstadoGps
 import bo.umsa.mikarga.ui.screens.common.SeccionScaffold
 
-/** Pantalla explicativa del GPS y los permisos antes de iniciar el recorrido. */
+/** Pantalla explicativa de permisos y GPS antes de iniciar el recorrido. */
 @Composable
 fun PermisoGpsScreen(
     alContinuar: () -> Unit,
     alVolver: () -> Unit,
+    estadoGps: EstadoGps = EstadoGps(true, true, true),
+    alSolicitar: () -> Unit = {},
 ) {
-    SeccionScaffold("Ubicación y permisos", alVolver) { padding ->
+    SeccionScaffold("Ubicacion y permisos", alVolver) { padding ->
         Column(
             modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -44,9 +47,9 @@ fun PermisoGpsScreen(
                 textAlign = TextAlign.Center,
             )
             Text(
-                "Esta demo verifica el GPS y los permisos de ubicación de forma simulada. " +
-                    "Durante un recorrido activo la app compartiría la posición del vehículo cada 30 segundos " +
-                    "con logística, y solo mientras la carga esté en tránsito.",
+                "La app necesita acceso a la ubicacion y el GPS encendido. " +
+                    "Durante el recorrido se comparte la posicion del vehiculo cada 30 segundos " +
+                    "y solo mientras la carga este en transito.",
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
@@ -55,13 +58,40 @@ fun PermisoGpsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("• GPS disponible: verificación simulada correcta.")
-                    Text("• Permiso de ubicación: concedido en la simulación.")
-                    Text("• El movimiento del vehículo se genera con un simulador local, sin servicios externos.")
+                    Text(
+                        if (estadoGps.permisosConcedidos) {
+                            "OK - Permiso de ubicacion concedido."
+                        } else {
+                            "PENDIENTE - Permiso de ubicacion no concedido."
+                        },
+                    )
+                    Text(
+                        if (estadoGps.gpsActivo) {
+                            "OK - GPS activo."
+                        } else {
+                            "PENDIENTE - Activa el GPS del dispositivo."
+                        },
+                    )
+                    Text(
+                        if (estadoGps.segundoPlanoDisponible) {
+                            "OK - Seguimiento en segundo plano disponible."
+                        } else {
+                            "PENDIENTE - Seguimiento en segundo plano no disponible."
+                        },
+                    )
                 }
             }
-            Button(onClick = alContinuar, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Continuar con ubicación simulada")
+            if (!estadoGps.permisosConcedidos) {
+                Button(onClick = alSolicitar, modifier = Modifier.fillMaxWidth()) {
+                    Text("Solicitar permisos de ubicacion")
+                }
+            }
+            Button(
+                onClick = alContinuar,
+                enabled = estadoGps.listo,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Text("Continuar con la ubicacion verificada")
             }
         }
     }

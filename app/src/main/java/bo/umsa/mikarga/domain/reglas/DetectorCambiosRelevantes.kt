@@ -24,7 +24,7 @@ object DetectorCambiosRelevantes {
         val distancia = GeometriaRutas.distanciaAPolilinea(posicion, ruta.trazado)
         val fuera = distancia > ParametrosRuta.UMBRAL_DESVIO_METROS
         val consecutivas = if (fuera) estado.posicionesFueraRutaConsecutivas + 1 else 0
-        val nuevoEstado = EstadoDeteccion(consecutivas)
+        val nuevoEstado = EstadoDeteccion(consecutivas, posicionAnterior = posicion)
 
         val motivo =
             when {
