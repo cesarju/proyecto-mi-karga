@@ -13,6 +13,7 @@ enum class PantallaNotificacion {
     RUTA,
     INCIDENCIAS,
     HISTORIAL,
+    SUPERVISION,
 }
 
 /** Notificacion persistida en la bandeja in-app y enviada al sistema. */

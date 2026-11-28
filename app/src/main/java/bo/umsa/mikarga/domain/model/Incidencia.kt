@@ -33,6 +33,11 @@ data class Incidencia(
     val descripcion: String,
     val reportadaPor: String,
     val creadaEnEpochSegundos: Long,
+    val clientId: String = id,
+    val rutaId: String = "",
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val estadoSincronizacion: EstadoSincronizacion = EstadoSincronizacion.SINCRONIZADA,
 ) {
     val esGrave: Boolean
         get() = severidad.esGrave

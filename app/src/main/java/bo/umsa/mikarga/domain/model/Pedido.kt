@@ -36,4 +36,5 @@ data class Pedido(
     val creadoEnEpochSegundos: Long,
     val aprobadoEnEpochSegundos: Long? = null,
     val recibidoEnEpochSegundos: Long? = null,
+    val recibidoPor: String? = null,
 )

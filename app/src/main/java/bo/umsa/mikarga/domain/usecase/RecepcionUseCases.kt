@@ -40,6 +40,7 @@ class ConfirmarRecepcionUseCase
         suspend operator fun invoke(
             pedidoId: String,
             storeId: String,
+            recibidoPor: String? = null,
         ): Pedido {
             val pedido =
                 repositorio.obtener(pedidoId)
@@ -49,6 +50,7 @@ class ConfirmarRecepcionUseCase
                 pedido.copy(
                     estado = EstadoPedido.RECIBIDO,
                     recibidoEnEpochSegundos = reloj.ahoraEpochSegundos(),
+                    recibidoPor = recibidoPor ?: storeId,
                 ),
             )
         }

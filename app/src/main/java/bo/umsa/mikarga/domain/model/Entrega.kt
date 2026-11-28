@@ -19,6 +19,13 @@ enum class TipoEvidencia(
     FIRMA("Firma del receptor"),
 }
 
+/** Estado de sincronizacion remota de una entrega offline-first. */
+enum class EstadoSincronizacion {
+    PENDIENTE,
+    SINCRONIZADA,
+    FALLIDA,
+}
+
 /** Evidencia simple: el flavor demo guarda una referencia, no archivos reales. */
 data class EvidenciaEntrega(
     val tipo: TipoEvidencia,
@@ -65,6 +72,9 @@ data class Entrega(
     val firma: FirmaReceptor?,
     val incidenciaId: String? = null,
     val confirmadaEnEpochSegundos: Long,
+    val clientId: String = id,
+    val estadoSincronizacion: EstadoSincronizacion = EstadoSincronizacion.SINCRONIZADA,
+    val evidenciasUrl: List<String> = emptyList(),
 )
 
 /** Resultado de registrar una entrega: incluye el estado final de la ruta. */

@@ -6,6 +6,9 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import bo.umsa.mikarga.core.AppConstants
 import bo.umsa.mikarga.data.local.MiKargaDatabase
+import bo.umsa.mikarga.data.local.dao.EntregaPendienteDao
+import bo.umsa.mikarga.data.local.dao.EvidenciaPendienteDao
+import bo.umsa.mikarga.data.local.dao.IncidenciaPendienteDao
 import bo.umsa.mikarga.data.local.dao.PosicionDao
 import dagger.Module
 import dagger.Provides
@@ -33,6 +36,82 @@ object DatabaseModule {
             }
         }
 
+    /** v3: colas offline de entregas, evidencias e incidencias (FASE B4). */
+    val MIGRATION_2_3 =
+        object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS entregas_pendientes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        client_id TEXT NOT NULL,
+                        carga_id TEXT NOT NULL,
+                        parada_id TEXT NOT NULL,
+                        establecimiento_id TEXT NOT NULL,
+                        resultado TEXT NOT NULL,
+                        receptor TEXT NOT NULL,
+                        cantidades_json TEXT NOT NULL,
+                        evidencias_json TEXT NOT NULL,
+                        firma_json TEXT,
+                        incidencia_json TEXT,
+                        estado TEXT NOT NULL,
+                        intentos INTEGER NOT NULL,
+                        creado_en INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_entregas_pendientes_client_id " +
+                        "ON entregas_pendientes (client_id)",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS evidencias_pendientes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        client_id TEXT NOT NULL,
+                        entrega_client_id TEXT NOT NULL,
+                        tipo TEXT NOT NULL,
+                        uri_local TEXT NOT NULL,
+                        ruta_remota TEXT,
+                        estado TEXT NOT NULL,
+                        intentos INTEGER NOT NULL,
+                        creado_en INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_evidencias_pendientes_client_id " +
+                        "ON evidencias_pendientes (client_id)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_evidencias_pendientes_entrega_client_id " +
+                        "ON evidencias_pendientes (entrega_client_id)",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS incidencias_pendientes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        client_id TEXT NOT NULL,
+                        carga_id TEXT NOT NULL DEFAULT '',
+                        ruta_id TEXT NOT NULL,
+                        tipo TEXT NOT NULL,
+                        severidad TEXT NOT NULL,
+                        descripcion TEXT NOT NULL,
+                        latitud REAL,
+                        longitud REAL,
+                        estado TEXT NOT NULL,
+                        intentos INTEGER NOT NULL,
+                        creado_en INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_incidencias_pendientes_client_id " +
+                        "ON incidencias_pendientes (client_id)",
+                )
+            }
+        }
+
     @Provides
     @Singleton
     fun proporcionarBaseDatos(
@@ -40,10 +119,19 @@ object DatabaseModule {
     ): MiKargaDatabase =
         Room
             .databaseBuilder(contexto, MiKargaDatabase::class.java, AppConstants.DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides
     fun proporcionarPosicionDao(baseDatos: MiKargaDatabase): PosicionDao = baseDatos.posicionDao()
+
+    @Provides
+    fun proporcionarEntregaPendienteDao(baseDatos: MiKargaDatabase): EntregaPendienteDao = baseDatos.entregaPendienteDao()
+
+    @Provides
+    fun proporcionarEvidenciaPendienteDao(baseDatos: MiKargaDatabase): EvidenciaPendienteDao = baseDatos.evidenciaPendienteDao()
+
+    @Provides
+    fun proporcionarIncidenciaPendienteDao(baseDatos: MiKargaDatabase): IncidenciaPendienteDao = baseDatos.incidenciaPendienteDao()
 }

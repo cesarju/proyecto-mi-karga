@@ -52,12 +52,18 @@ class RegistrarIncidenciaUseCase
             severidad: SeveridadIncidencia,
             descripcion: String,
             reportadaPor: String,
+            rutaId: String? = null,
         ): ResultadoRegistroIncidencia {
             val texto = descripcion.trim()
             if (texto.isEmpty()) {
                 throw ErrorDominio(CodigoError.VALIDACION, "Describe la incidencia reportada.")
             }
             val ahora = reloj.ahoraEpochSegundos()
+            val ruta = rutas.obtener(cargaId)
+            val posicion =
+                ruta?.paradas?.firstOrNull { it.id == paradaId }?.coordenada
+                    ?: ruta?.siguiente?.coordenada
+                    ?: ruta?.planta
             val incidencia =
                 Incidencia(
                     id = "inc-$cargaId-$ahora",
@@ -68,6 +74,9 @@ class RegistrarIncidenciaUseCase
                     descripcion = texto,
                     reportadaPor = reportadaPor,
                     creadaEnEpochSegundos = ahora,
+                    rutaId = rutaId ?: ruta?.id.orEmpty(),
+                    latitud = posicion?.latitud,
+                    longitud = posicion?.longitud,
                 )
             val guardada = incidencias.guardar(incidencia)
             notificador.mostrar(
@@ -84,15 +93,12 @@ class RegistrarIncidenciaUseCase
             if (!guardada.esGrave) {
                 return ResultadoRegistroIncidencia(guardada)
             }
-            val ruta = rutas.obtener(cargaId) ?: return ResultadoRegistroIncidencia(guardada)
-            val posicion =
-                ruta.paradas.firstOrNull { it.id == paradaId }?.coordenada
-                    ?: ruta.siguiente?.coordenada
-                    ?: ruta.planta
+            val rutaGrave = ruta ?: return ResultadoRegistroIncidencia(guardada)
+            val posicionGrave = posicion ?: return ResultadoRegistroIncidencia(guardada)
             val recalculo =
                 recalcular(
-                    ruta = ruta,
-                    posicion = posicion,
+                    ruta = rutaGrave,
+                    posicion = posicionGrave,
                     motivo = MotivoCambio.INCIDENCIA_GRAVE,
                     incidenciaGrave = true,
                 )

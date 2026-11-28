@@ -9,6 +9,7 @@ import bo.umsa.mikarga.domain.model.ErrorDominio
 import bo.umsa.mikarga.domain.model.EstadoCarga
 import bo.umsa.mikarga.domain.model.EstadoParada
 import bo.umsa.mikarga.domain.model.EstadoPedido
+import bo.umsa.mikarga.domain.model.EstadoSincronizacion
 import bo.umsa.mikarga.domain.model.ItemPedido
 import bo.umsa.mikarga.domain.model.ParadaRuta
 import bo.umsa.mikarga.domain.model.Pedido
@@ -23,6 +24,9 @@ import bo.umsa.mikarga.domain.repository.EstablecimientoRepository
 import bo.umsa.mikarga.domain.repository.PedidoRepository
 import bo.umsa.mikarga.domain.repository.RutaRepository
 import bo.umsa.mikarga.domain.repository.UserRepository
+import bo.umsa.mikarga.domain.service.EntregaRemota
+import bo.umsa.mikarga.domain.service.HistorialEntregasRemoto
+import bo.umsa.mikarga.domain.service.HistorialEntregasRemotoVacio
 import bo.umsa.mikarga.domain.service.Reloj
 import javax.inject.Inject
 
@@ -61,13 +65,16 @@ class ListarHistorialEntregasUseCase
         private val cargas: CargaRepository,
         private val usuarios: UserRepository,
         private val establecimientos: EstablecimientoRepository,
+        private val historialRemoto: HistorialEntregasRemoto = HistorialEntregasRemotoVacio,
     ) {
         suspend operator fun invoke(filtros: FiltrosHistorialEntregas = FiltrosHistorialEntregas()): List<EntregaResumen> {
             val cargaPorId = cargas.listar().associateBy { it.id }
             val usuarioPorId = usuarios.listarUsuarios().associateBy { it.id }
             val tiendaPorId = establecimientos.listar().associateBy { it.id }
-            return entregas
-                .listar()
+            val remotas = historialRemoto.listar().associateBy { it.id }
+            val locales = entregas.listar().filterNot { it.id in remotas }
+            return (locales + remotas.values.map { it.aEntrega() })
+                .distinctBy { it.id }
                 .filter { entrega -> filtros.estado == null || entrega.resultado == filtros.estado }
                 .filter { entrega ->
                     filtros.conductorId == null ||
@@ -87,6 +94,21 @@ class ListarHistorialEntregasUseCase
                     )
                 }.sortedByDescending { it.entrega.confirmadaEnEpochSegundos }
         }
+
+        private fun EntregaRemota.aEntrega() =
+            Entrega(
+                id = id,
+                cargaId = cargaId.orEmpty(),
+                paradaId = "",
+                establecimientoId = establecimientoId.orEmpty(),
+                resultado = resultado,
+                cantidades = emptyList(),
+                evidencias = emptyList(),
+                firma = null,
+                confirmadaEnEpochSegundos = creadaEnEpochSegundos ?: 0L,
+                estadoSincronizacion = EstadoSincronizacion.SINCRONIZADA,
+                evidenciasUrl = evidenciasUrl,
+            )
     }
 
 /**
@@ -137,6 +159,7 @@ class RegistrarEntregaUseCase
                         severidad = incidencia.severidad,
                         descripcion = incidencia.descripcion,
                         reportadaPor = conductorId,
+                        rutaId = ruta.id,
                     )
                 }
 
