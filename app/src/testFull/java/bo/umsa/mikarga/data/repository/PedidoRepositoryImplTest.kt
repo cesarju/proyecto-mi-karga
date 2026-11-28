@@ -108,6 +108,26 @@ class PedidoRepositoryImplTest {
             assertEquals(1, servidor.requestCount)
         }
 
+    @Test
+    fun `la confirmacion de la tienda usa la rpc b4 con el receptor`() =
+        runTest {
+            servidor.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+            servidor.enqueue(MockResponse().setResponseCode(200).setBody("[$PEDIDO_JSON]"))
+
+            val recibido =
+                repositorio.actualizar(
+                    pedido(EstadoPedido.RECIBIDO).copy(recibidoPor = "uid_store_001"),
+                )
+
+            val peticion = servidor.takeRequest()
+            assertEquals("/functions/v1/deliveries/store-confirm", peticion.path)
+            val cuerpo = peticion.body.readUtf8()
+            assertEquals(true, cuerpo.contains("\"orderId\":\"ped-b2-001\""))
+            assertEquals(true, cuerpo.contains("\"receivedBy\":\"uid_store_001\""))
+            assertEquals("ped-b2-001", recibido.id)
+            servidor.takeRequest()
+        }
+
     private fun pedido(estado: EstadoPedido) =
         Pedido(
             id = "ped-b2-001",

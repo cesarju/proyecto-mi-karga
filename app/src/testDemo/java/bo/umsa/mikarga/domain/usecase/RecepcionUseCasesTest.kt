@@ -47,7 +47,25 @@ class RecepcionUseCasesTest {
 
             assertEquals(EstadoPedido.RECIBIDO, recibido.estado)
             assertEquals(9L, recibido.recibidoEnEpochSegundos)
+            assertEquals(DemoDatos.STORE_ID, recibido.recibidoPor)
             assertEquals(EstadoPedido.RECIBIDO, pedidos.obtener(original.id)?.estado)
+        }
+
+    @Test
+    fun `confirmar recepcion registra quien recibio el pedido`() =
+        runTest {
+            val original = pedidos.obtener("ped-demo-001")!!
+            pedidos.actualizar(original.copy(estado = EstadoPedido.ENTREGADO))
+
+            val recibido =
+                ConfirmarRecepcionUseCase(pedidos, reloj)(
+                    pedidoId = original.id,
+                    storeId = DemoDatos.STORE_ID,
+                    recibidoPor = "uid_store_001",
+                )
+
+            assertEquals("uid_store_001", recibido.recibidoPor)
+            assertEquals("uid_store_001", pedidos.obtener(original.id)?.recibidoPor)
         }
 
     @Test

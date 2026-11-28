@@ -240,7 +240,10 @@ class EntregaUseCasesTest {
             assertNotNull(resultado.recalculo)
             assertEquals(MotivoCambio.INCIDENCIA_GRAVE, resultado.recalculo?.motivo)
             assertEquals(ruta.version + 1, resultado.ruta.version)
-            assertEquals(1, incidencias.listarPorCarga(carga.id).size)
+            val guardada = incidencias.listarPorCarga(carga.id).single()
+            assertEquals(ruta.id, guardada.rutaId)
+            assertNotNull(guardada.latitud)
+            assertNotNull(guardada.longitud)
             assertNotNull(resultado.entrega.incidenciaId)
             assertTrue(
                 notificador.enviados.any { it.tipo == TipoNotificacion.INCIDENCIA },
