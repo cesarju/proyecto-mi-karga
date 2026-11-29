@@ -109,7 +109,7 @@ Comprobaciones esperadas:
 | `FIREBASE_TOKEN`, `FIREBASE_APP_ID_FULL` | 90 días o baja de un administrador | Actualizar GitHub Secrets y verificar App Distribution |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | 90 días o incidente | Actualizar GitHub Secrets y repetir `link`/`db push` en el siguiente despliegue |
 | `PRODUCTION_SUPABASE_URL` | Al migrar de proyecto | Actualizar GitHub Secrets y la configuración de release |
-| `FIREBASE_SERVICE_ACCOUNT`, `SUPABASE_WEBHOOK_SECRET`, `MIKARGA_INTERNAL_SECRET` | 90 días o incidente | `supabase secrets set ...` y redesplegar functions relacionadas |
+| `FIREBASE_SERVICE_ACCOUNT`, `MIKARGA_WEBHOOK_SECRET`, `MIKARGA_INTERNAL_SECRET` | 90 días o incidente | `supabase secrets set ...` y redesplegar functions relacionadas |
 | `GOOGLE_MAPS_SERVER_KEY` | 90 días o exposición accidental | Rotar en Google Cloud, actualizar el secreto y redesplegar `routes` |
 | Claves `VITE_*` | Cuando rote el proyecto Firebase/Supabase | Regenerar el bundle del dashboard e invalidar caché |
 

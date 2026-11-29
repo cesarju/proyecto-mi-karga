@@ -17,7 +17,7 @@ function comoTexto(valor: unknown): string | null {
 
 const handler = createNotificationsHandler({
     sender,
-    webhookSecret: Deno.env.get("SUPABASE_WEBHOOK_SECRET") ?? "",
+    webhookSecret: Deno.env.get("MIKARGA_WEBHOOK_SECRET") ?? "",
     async pending(limit): Promise<OutboxRow[]> {
         const { data, error } = await client.from("notification_outbox")
             .select("id,user_id,title,body,screen,entity_id,data")

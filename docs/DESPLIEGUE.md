@@ -43,7 +43,7 @@ sustituyen por valores de ejemplo ni por claves de desarrollo.
 
 ### Supabase Secrets (configurados con `supabase secrets set`)
 
-`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_PROJECT_ID`, `SUPABASE_WEBHOOK_SECRET`,
+`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_PROJECT_ID`, `MIKARGA_WEBHOOK_SECRET`,
 `MIKARGA_INTERNAL_SECRET`, `GOOGLE_MAPS_SERVER_KEY`, `SUPABASE_URL` y
 `SUPABASE_SERVICE_ROLE_KEY`. La clave de Google Maps de servidor solo se lee en
 la Edge Function `routes`; nunca se envía a Android ni al dashboard.

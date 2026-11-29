@@ -255,10 +255,10 @@ Configuracion en el dashboard de Supabase (Database -> Webhooks):
 
 - Table: `notification_outbox`, Events: `INSERT`.
 - URL: `https://<project>.supabase.co/functions/v1/notifications`.
-- Header: `x-mikarga-webhook-secret: <SUPABASE_WEBHOOK_SECRET>`.
+- Header: `x-mikarga-webhook-secret: <MIKARGA_WEBHOOK_SECRET>`.
 
 Secretos necesarios: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_PROJECT_ID`,
-`SUPABASE_WEBHOOK_SECRET` y `MIKARGA_INTERNAL_SECRET` (este ultimo lo comparten
+`MIKARGA_WEBHOOK_SECRET` y `MIKARGA_INTERNAL_SECRET` (este ultimo lo comparten
 `deliveries` y `routes` para la llamada interna de recalculo). El trigger SQL
 solo encola; la Edge Function construye el mensaje FCM HTTP v1 y usa el token
 OAuth con scope `firebase.messaging`.

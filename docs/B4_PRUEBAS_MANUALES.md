@@ -12,7 +12,7 @@ servicios B4 inertes (sin red, sin FCM y sin subida de evidencias).
    `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID` y `MAPS_API_KEY`. El proyecto compila con
    valores vacíos, pero FCM no funciona hasta completarlas.
 3. Configurar en Supabase los secretos `FIREBASE_SERVICE_ACCOUNT`,
-   `FIREBASE_PROJECT_ID`, `SUPABASE_WEBHOOK_SECRET`, `MIKARGA_INTERNAL_SECRET`,
+   `FIREBASE_PROJECT_ID`, `MIKARGA_WEBHOOK_SECRET`, `MIKARGA_INTERNAL_SECRET`,
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `GOOGLE_MAPS_SERVER_KEY`.
 4. Crear el webhook de base de datos sobre `INSERT` en
    `public.notification_outbox` apuntando a
