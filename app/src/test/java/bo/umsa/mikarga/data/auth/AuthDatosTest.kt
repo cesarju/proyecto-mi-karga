@@ -3,8 +3,11 @@ package bo.umsa.mikarga.data.auth
 import android.content.SharedPreferences
 import bo.umsa.mikarga.Fixtures
 import bo.umsa.mikarga.data.remote.firebase.FirebaseAuthApi
+import bo.umsa.mikarga.data.remote.firebase.FirebaseLoginRequest
 import bo.umsa.mikarga.data.remote.firebase.FirebaseLoginResponse
+import bo.umsa.mikarga.data.remote.firebase.FirebaseOobRequest
 import bo.umsa.mikarga.data.remote.firebase.FirebaseOobResponse
+import bo.umsa.mikarga.data.remote.firebase.FirebaseRefreshRequest
 import bo.umsa.mikarga.data.remote.firebase.FirebaseRefreshResponse
 import bo.umsa.mikarga.domain.model.CodigoError
 import bo.umsa.mikarga.domain.model.ErrorDominio
@@ -18,6 +21,7 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -225,6 +229,18 @@ class AuthDatosTest {
         val store = EncryptedSessionStore(preferencias, json)
 
         assertNull(store.leer())
+    }
+
+    @Test
+    fun `las peticiones Firebase incluyen los campos por defecto`() {
+        val login = json.encodeToString(FirebaseLoginRequest("a@b.bo", "clave"))
+        assertTrue(login.contains("\"returnSecureToken\":true"))
+
+        val recuperacion = json.encodeToString(FirebaseOobRequest(email = "a@b.bo"))
+        assertTrue(recuperacion.contains("\"requestType\":\"PASSWORD_RESET\""))
+
+        val refresco = json.encodeToString(FirebaseRefreshRequest(refreshToken = "token"))
+        assertTrue(refresco.contains("\"grant_type\":\"refresh_token\""))
     }
 
     private fun error(mensaje: String) = """{"error":{"code":400,"message":"$mensaje","status":"INVALID_ARGUMENT"}}"""

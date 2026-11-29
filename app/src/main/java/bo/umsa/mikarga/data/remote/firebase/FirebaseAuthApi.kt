@@ -1,5 +1,6 @@
 package bo.umsa.mikarga.data.remote.firebase
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
@@ -32,7 +33,9 @@ interface FirebaseAuthApi {
 data class FirebaseLoginRequest(
     val email: String,
     val password: String,
-    val returnSecureToken: Boolean = true,
+    // kotlinx.serialization omite los defaults al codificar; sin el flag
+    // Firebase no devuelve idToken ni refreshToken.
+    @EncodeDefault val returnSecureToken: Boolean = true,
 )
 
 @Serializable
@@ -46,7 +49,7 @@ data class FirebaseLoginResponse(
 
 @Serializable
 data class FirebaseOobRequest(
-    val requestType: String = "PASSWORD_RESET",
+    @EncodeDefault val requestType: String = "PASSWORD_RESET",
     val email: String,
 )
 
@@ -57,7 +60,7 @@ data class FirebaseOobResponse(
 
 @Serializable
 data class FirebaseRefreshRequest(
-    @SerialName("grant_type") val grantType: String = "refresh_token",
+    @EncodeDefault @SerialName("grant_type") val grantType: String = "refresh_token",
     @SerialName("refresh_token") val refreshToken: String,
 )
 

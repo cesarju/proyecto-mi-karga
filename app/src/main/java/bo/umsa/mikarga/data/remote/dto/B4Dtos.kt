@@ -3,6 +3,7 @@ package bo.umsa.mikarga.data.remote.dto
 import bo.umsa.mikarga.domain.model.ResultadoEntrega
 import bo.umsa.mikarga.domain.model.SeveridadIncidencia
 import bo.umsa.mikarga.domain.model.TipoIncidencia
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 /** Item enviado a `b4_apply_delivery`; cantidades acordadas con la tienda. */
@@ -54,7 +55,7 @@ data class StoreConfirmRequestDto(
 @Serializable
 data class DeviceTokenRequestDto(
     val token: String,
-    val action: String = "register",
+    @EncodeDefault val action: String = "register",
 )
 
 @Serializable
