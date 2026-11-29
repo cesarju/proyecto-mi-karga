@@ -43,9 +43,9 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    fun `lista usuarios desde la edge function admin-users`() =
+    fun `lista usuarios desde PostgREST sin pasar por admin-users`() =
         runTest {
-            servidor.enqueue(MockResponse().setResponseCode(200).setBody("{\"users\":[$USUARIO_JSON]}"))
+            servidor.enqueue(MockResponse().setResponseCode(200).setBody("[$USUARIO_JSON]"))
 
             val usuarios = repositorio.listarUsuarios()
 
@@ -53,8 +53,11 @@ class UserRepositoryImplTest {
             assertEquals("uid_driver_001", usuarios.first().id)
             assertEquals(Rol.DRIVER, usuarios.first().rol)
             val peticion = servidor.takeRequest()
-            assertEquals("/functions/v1/admin-users", peticion.path)
-            assertEquals("{\"action\":\"list\"}", peticion.body.readUtf8())
+            assertEquals("/rest/v1/users", peticion.path?.substringBefore("?"))
+            assertEquals(
+                "id,name,username,email,role,store_id,active",
+                peticion.requestUrl?.queryParameter("select"),
+            )
         }
 
     @Test
@@ -135,7 +138,7 @@ class UserRepositoryImplTest {
             servidor.enqueue(
                 MockResponse()
                     .setResponseCode(403)
-                    .setBody("{\"error\":{\"code\":\"forbidden\",\"message\":\"Solo administradores\"}}"),
+                    .setBody("{\"message\":\"Solo administradores\"}"),
             )
 
             var error: ErrorDominio? = null

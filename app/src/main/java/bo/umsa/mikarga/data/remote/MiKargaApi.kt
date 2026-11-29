@@ -46,6 +46,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+private const val USUARIOS_SELECT = "id,name,username,email,role,store_id,active"
 private const val PRODUCTOS_SELECT = "id,external_id,name,category,unit,weight_kg,price_bs,active"
 private const val ESTABLECIMIENTOS_SELECT = "id,external_id,name,type,address,lat,lng,active"
 private const val VEHICULOS_SELECT = "id,external_id,plate,model,capacity_kg,status"
@@ -81,6 +82,16 @@ interface MiKargaApi {
         @Header("Authorization") authorization: String,
         @Query("id") id: String,
         @Query("select") select: String,
+    ): List<UsuarioDto>
+
+    /**
+     * Usuarios visibles segun RLS. Logistica necesita ver conductores para
+     * asignar cargas, pero no tiene permiso sobre admin-users (solo admin).
+     */
+    @GET("rest/v1/users")
+    suspend fun listarUsuarios(
+        @Query("select") select: String = USUARIOS_SELECT,
+        @Query("order") order: String = "name.asc",
     ): List<UsuarioDto>
 
     @GET("rest/v1/stores")

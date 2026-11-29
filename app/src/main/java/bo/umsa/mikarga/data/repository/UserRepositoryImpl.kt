@@ -18,7 +18,7 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Gestion de usuarios contra la Edge Function admin-users. */
+/** Gestion de usuarios: lectura por PostgREST (RLS) y escrituras por admin-users. */
 @Singleton
 class UserRepositoryImpl
     @Inject
@@ -28,11 +28,7 @@ class UserRepositoryImpl
     ) : UserRepository {
         override suspend fun listarUsuarios(): List<Usuario> =
             ejecutar {
-                api
-                    .adminUsers(AdminUsersRequest(action = ACCION_LIST))
-                    .users
-                    .orEmpty()
-                    .mapNotNull { it.aDominio() }
+                api.listarUsuarios().mapNotNull { it.aDominio() }
             }
 
         override suspend fun listarTiendas(): List<Tienda> =
@@ -135,7 +131,6 @@ class UserRepositoryImpl
         }
 
         private companion object {
-            const val ACCION_LIST = "list"
             const val ACCION_CREATE = "create"
             const val ACCION_UPDATE = "update"
             const val ACCION_SET_ACTIVE = "setActive"

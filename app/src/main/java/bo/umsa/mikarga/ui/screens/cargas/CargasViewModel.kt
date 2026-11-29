@@ -89,23 +89,35 @@ class CargasViewModel
         fun cargar() {
             viewModelScope.launch {
                 _estado.update { it.copy(cargando = true, error = null) }
-                try {
-                    _estado.update {
-                        it.copy(
-                            cargas = listarCargas(),
-                            pedidos = listarPedidos(),
-                            establecimientos = listarEstablecimientos(),
-                            productos = listarProductos(),
-                            vehiculos = listarVehiculos(),
-                            conductores = listarConductores(),
-                            cargando = false,
-                        )
-                    }
-                } catch (e: ErrorDominio) {
-                    _estado.update { it.copy(cargando = false, error = e.message) }
+                val errores = mutableListOf<String>()
+                _estado.update { actual ->
+                    actual.copy(
+                        cargas = cargarCatalogo(actual.cargas, errores) { listarCargas() },
+                        pedidos = cargarCatalogo(actual.pedidos, errores) { listarPedidos() },
+                        establecimientos =
+                            cargarCatalogo(actual.establecimientos, errores) { listarEstablecimientos() },
+                        productos = cargarCatalogo(actual.productos, errores) { listarProductos() },
+                        vehiculos = cargarCatalogo(actual.vehiculos, errores) { listarVehiculos() },
+                        conductores = cargarCatalogo(actual.conductores, errores) { listarConductores() },
+                        cargando = false,
+                        error = errores.firstOrNull(),
+                    )
                 }
             }
         }
+
+        /** Un catalogo que falla no debe ocultar el resto (ej. pedidos aprobados). */
+        private suspend fun <T> cargarCatalogo(
+            valorAnterior: T,
+            errores: MutableList<String>,
+            bloque: suspend () -> T,
+        ): T =
+            try {
+                bloque()
+            } catch (e: ErrorDominio) {
+                errores += e.message.orEmpty()
+                valorAnterior
+            }
 
         fun cambiarFiltro(valor: EstadoCarga?) = _estado.update { it.copy(filtro = valor) }
 
