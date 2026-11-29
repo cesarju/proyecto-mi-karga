@@ -38,6 +38,7 @@ class FakeStore implements AdminUserStore {
     created: CreateUserInput | null = null;
     updated: UpdateUserInput | null = null;
     toggled: { userId: string; active: boolean } | null = null;
+    claimUserId: string | null = null;
 
     list(): Promise<UserRow[]> {
         return Promise.resolve(this.users);
@@ -72,6 +73,11 @@ class FakeStore implements AdminUserStore {
     setActive(userId: string, active: boolean): Promise<UserRow> {
         this.toggled = { userId, active };
         return Promise.resolve({ ...DRIVER_ROW, id: userId, active });
+    }
+
+    setAccessClaim(userId: string): Promise<UserRow> {
+        this.claimUserId = userId;
+        return Promise.resolve({ ...DRIVER_ROW, id: userId });
     }
 }
 
@@ -258,6 +264,22 @@ Deno.test("admin-users: el admin no puede desactivarse a si mismo", async () => 
     );
     assertEquals(response.status, 409);
     assertEquals(store.toggled, null);
+});
+
+Deno.test("admin-users: repara el claim de acceso de un usuario", async () => {
+    const store = new FakeStore();
+    const response = await build(store)(
+        post({ action: "setAccessClaim", userId: DRIVER_UID }, "admin-token"),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(store.claimUserId, DRIVER_UID);
+});
+
+Deno.test("admin-users: setAccessClaim exige userId", async () => {
+    const store = new FakeStore();
+    const response = await build(store)(post({ action: "setAccessClaim" }, "admin-token"));
+    assertEquals(response.status, 422);
+    assertEquals(store.claimUserId, null);
 });
 
 Deno.test("admin-users: accion desconocida devuelve 400", async () => {

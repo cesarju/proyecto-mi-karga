@@ -100,6 +100,8 @@ const store: AdminUserStore = {
             password: input.password,
             displayName: input.name,
         });
+        // Sin este claim Supabase trata el token Firebase como `anon`.
+        await admin.setClaims(uid, { role: "authenticated" });
 
         const { data, error } = await client
             .from("users")
@@ -216,6 +218,25 @@ const store: AdminUserStore = {
         }
 
         await writeAudit(actorUid, active ? "user.activate" : "user.deactivate", `users:${userId}`);
+        return data as unknown as UserRow;
+    },
+
+    async setAccessClaim(userId: string, actorUid: string): Promise<UserRow> {
+        const { data, error } = await client
+            .from("users")
+            .select(USER_COLUMNS)
+            .eq("id", userId)
+            .maybeSingle();
+
+        if (error !== null) {
+            throw toServiceError(error);
+        }
+        if (data === null) {
+            throw new ServiceError("not_found", "El usuario no existe.", 404);
+        }
+
+        await requireFirebase().setClaims(userId, { role: "authenticated" });
+        await writeAudit(actorUid, "user.set_access_claim", `users:${userId}`);
         return data as unknown as UserRow;
     },
 };

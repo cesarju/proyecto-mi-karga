@@ -1,6 +1,6 @@
 /**
  * POST /functions/v1/admin-users
- * Body: { "action": "list" | "create" | "update" | "setActive", ... }
+ * Body: { "action": "list" | "create" | "update" | "setActive" | "setAccessClaim", ... }
  *
  * Solo accesible con un Firebase ID token valido cuyo perfil en public.users
  * tenga rol `admin` y este activo.
@@ -10,6 +10,8 @@
  *   create    -> { user: UserRow }   (crea cuenta Firebase + fila en users)
  *   update    -> { user: UserRow }   (datos y rol; no cambia la contrasena)
  *   setActive -> { user: UserRow }   (activa/desactiva en Firebase y users)
+ *   setAccessClaim -> { user: UserRow } (repara el claim `role=authenticated`
+ *                   exigido por Supabase Third-party Auth)
  */
 
 import { type AccountLookup, authorizeAdmin, type TokenVerifier } from "../_shared/auth.ts";
@@ -56,6 +58,7 @@ export interface AdminUserStore {
     create(input: CreateUserInput, actorUid: string): Promise<UserRow>;
     update(input: UpdateUserInput, actorUid: string): Promise<UserRow>;
     setActive(userId: string, active: boolean, actorUid: string): Promise<UserRow>;
+    setAccessClaim(userId: string, actorUid: string): Promise<UserRow>;
 }
 
 export interface AdminUsersDeps {
@@ -218,6 +221,17 @@ export function createAdminUsersHandler(
                     const user = await deps.store.setActive(
                         userId,
                         active,
+                        authorization.context.uid,
+                    );
+                    return jsonResponse(200, { user });
+                }
+                case "setAccessClaim": {
+                    const userId = parseUserId(body.userId);
+                    if (userId === null) {
+                        return errorResponse(422, "validation_error", "El userId no es valido.");
+                    }
+                    const user = await deps.store.setAccessClaim(
+                        userId,
                         authorization.context.uid,
                     );
                     return jsonResponse(200, { user });

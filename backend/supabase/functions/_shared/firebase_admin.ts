@@ -42,6 +42,7 @@ export interface UpdateFirebaseUserInput {
 export interface FirebaseAdmin {
     createUser(input: CreateFirebaseUserInput): Promise<string>;
     updateUser(uid: string, input: UpdateFirebaseUserInput): Promise<void>;
+    setClaims(uid: string, claims: Record<string, unknown>): Promise<void>;
     setDisabled(uid: string, disabled: boolean): Promise<void>;
     deleteUser(uid: string): Promise<void>;
 }
@@ -256,6 +257,15 @@ export function createFirebaseAdminFromEnv(
             if (Object.keys(body).length > 1) {
                 await call("/accounts:update", body);
             }
+        },
+
+        async setClaims(uid: string, claims: Record<string, unknown>): Promise<void> {
+            // Supabase Third-party Auth solo trata el ID token como
+            // `authenticated` cuando incluye este custom claim.
+            await call("/accounts:update", {
+                localId: uid,
+                customAttributes: JSON.stringify(claims),
+            });
         },
 
         async setDisabled(uid: string, disabled: boolean): Promise<void> {

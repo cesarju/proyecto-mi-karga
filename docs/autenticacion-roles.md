@@ -100,6 +100,7 @@ rol `admin` en `public.users`.
 | `create` | `name`, `username`, `email`, `password`, `role`, `storeId?` | `201 { "user": User }` |
 | `update` | `userId`, `name`, `username`, `email`, `role`, `storeId?` | `200 { "user": User }` |
 | `setActive` | `userId`, `active` | `200 { "user": User }` |
+| `setAccessClaim` | `userId` | `200 { "user": User }` |
 
 Reglas:
 
@@ -112,6 +113,10 @@ Reglas:
 - `update` sincroniza `email`/`name` con Firebase y revierte si falla la fila.
 - `setActive` deshabilita/habilita la cuenta de Firebase y actualiza
   `users.active`; si falla la fila, revierte Firebase.
+- `create` asigna el custom claim `role: authenticated` exigido por Supabase
+  Third-party Auth; sin el claim, el ID token se evalua como `anon` y RLS
+  devuelve cero filas. `setAccessClaim` repara cuentas creadas antes de este
+  ajuste (el usuario debe volver a iniciar sesion para obtener un token nuevo).
 - Cada accion escribe en `audit_log`.
 
 `User` = `{ id, name, username, email, role, store_id, active, created_at }`.
@@ -221,12 +226,15 @@ perfil con un UID real de Firebase.
 | `tienda_miraflores` | `miraflores@mikarga.bo` | store |
 | `tienda_san_pedro` | `sanpedro@mikarga.bo` | store |
 
-Contrasena sugerida para desarrollo: `Mikarga2026!` (minimo 8 caracteres).
+La contrasena es la definida al crear cada cuenta en Firebase Console
+(Authentication > Users); Firebase no permite leerla, solo restablecerla.
+Verifica que cada cuenta tenga el custom claim `role: authenticated`: sin el,
+Supabase tratara el token como `anon` y no se veran datos.
 
 ### 8.2 Preparar el administrador
 
-1. En Firebase console > Authentication > Users, crear
-   `admin@mikarga.bo` / `Mikarga2026!`.
+1. En Firebase console > Authentication > Users, crear `admin@mikarga.bo` con
+   la contrasena que definas (minimo 8 caracteres).
 2. Copiar el UID generado.
 3. En Supabase SQL editor, vincular el perfil del seed (no tiene FKs entrantes):
 
@@ -237,8 +245,8 @@ Contrasena sugerida para desarrollo: `Mikarga2026!` (minimo 8 caracteres).
    ```
 
 4. Desplegar las funciones y cargar los secretos (seccion 4).
-5. Iniciar la app y entrar con `admin@mikarga.bo` / `Mikarga2026!` (o `admin` como
-   nombre de usuario).
+5. Asignar el custom claim `role: authenticated` al UID (seccion 3.2,
+   `setAccessClaim`) y volver a iniciar sesion en la app.
 
 ### 8.3 Crear el resto de usuarios
 
