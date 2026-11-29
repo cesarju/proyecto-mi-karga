@@ -36,7 +36,24 @@ export function isSecureRequest(request: Request): boolean {
         return true;
     }
     const host = url.hostname.toLowerCase();
-    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
+        return true;
+    }
+    // El gateway de Supabase termina TLS y reenvia la peticion a Deno con
+    // request.url = http://. El protocolo externo real viaja en
+    // x-forwarded-proto (https cuando el cliente entro por HTTPS).
+    const forwarded = request.headers.get("x-forwarded-proto");
+    if (forwarded !== null) {
+        const esHttps = forwarded
+            .split(",")
+            .some((valor) => valor.trim().toLowerCase() === "https");
+        if (esHttps) {
+            return true;
+        }
+    }
+    // Respaldo: el gateway solo expone HTTPS hacia afuera, por lo que una
+    // peticion interna http:// a un host de Supabase ya paso por TLS.
+    return host.endsWith(".supabase.co");
 }
 
 /** Extrae el token de `Authorization: Bearer <token>`. */
