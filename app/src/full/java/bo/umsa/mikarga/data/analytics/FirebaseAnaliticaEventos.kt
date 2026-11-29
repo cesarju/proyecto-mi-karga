@@ -65,7 +65,10 @@ class FirebaseAnaliticaEventos
                     FirebaseApp.initializeApp(context, opciones)
                 }
                 FirebaseApp.getApps(context).isNotEmpty()
-            } catch (e: IllegalStateException) {
+            } catch (e: RuntimeException) {
+                // Analytics nunca debe tumbar la app: Android puede no tener
+                // RuntimeEnvironment (unit tests) o Firebase puede estar
+                // mal inicializado en el dispositivo.
                 Timber.d(e, "Firebase no esta disponible en este dispositivo")
                 false
             }
