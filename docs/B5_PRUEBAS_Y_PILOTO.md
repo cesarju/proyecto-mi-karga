@@ -284,16 +284,32 @@ a `GET /routes/geometry?route_id=car-1795993063749-2`, con token de `logistica`,
 devolvió HTTP 200 pero `available=false`, `fallback=true` y solo dos puntos
 (planta y tienda). Por tanto Google sigue denegando Routes API v2.
 
-Tras confirmar el usuario que Routes API estaba habilitada, se repitió la
-comprobación y Google sigue devolviendo 403. Falta revisar en la consola de
-Google, para el proyecto que realmente posee las claves:
+Tras confirmar el usuario que Routes API estaba habilitada, se actualizó
+`GOOGLE_MAPS_SERVER_KEY` y se esperó la propagación. La llamada siguió en
+`fallback=true`. Para identificar la causa se añadió el campo `diagnostico` a la
+respuesta, se ejecutaron 105/105 pruebas Deno y se desplegó `routes` de nuevo.
+El resultado real fue:
 
-1. que el selector de proyecto sea `mikarga-36e1e`;
-2. que la facturación esté vinculada y vigente;
-3. que Routes API aparezca como **Manage/Enabled**, no solo **Enable**;
-4. que la clave de servidor (`GOOGLE_MAPS_SERVER_KEY`) tenga Routes API entre
-   las APIs permitidas.
+```json
+{
+  "available": false,
+  "fallback": true,
+  "points": 2,
+  "diagnostico": "google_403: The caller does not have permission"
+}
+```
+
+El mensaje cambió respecto a las claves anteriores (`Permission denied on the
+service`), lo que confirma que el backend ya usa la clave nueva. El rechazo
+apunta ahora a las restricciones de esa clave, no al código. Falta revisar en
+Google Cloud, para la clave configurada como `GOOGLE_MAPS_SERVER_KEY`:
+
+1. Application restrictions: **None** durante la verificación, no Websites ni
+   Android app.
+2. API restrictions: **Restrict key** con **Routes API** marcada.
+3. Proyecto propietario de la clave: `mikarga-36e1e`.
+4. Facturación vinculada y vigente.
 
 Después se repetirá la llamada y se confirmará en el dispositivo que el mapa ya
-no dibuja la línea recta. H-05 queda **Desplegada; pendiente de habilitación de
-Google y verificación en dispositivo**.
+no dibuja la línea recta. H-05 queda **Desplegada; pendiente de permisos de la
+clave y verificación en dispositivo**.
