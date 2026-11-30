@@ -6,46 +6,60 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val ColorFondoOscuro =
-    androidx.compose.ui.graphics
-        .Color(0xFF101418)
-private val ColorSuperficieOscura =
-    androidx.compose.ui.graphics
-        .Color(0xFF1A1F24)
-
 private val EsquemaClaro =
     lightColorScheme(
-        primary = AzulOscuro,
-        onPrimary = Blanco,
-        primaryContainer = AzulClaro,
-        onPrimaryContainer = AzulOscuro,
-        secondary = AzulMedio,
-        onSecondary = Blanco,
-        secondaryContainer = AzulClaro,
-        onSecondaryContainer = AzulOscuro,
-        background = AzulSuperficie,
-        onBackground = TextoOscuro,
-        surface = Blanco,
-        onSurface = TextoOscuro,
-        onSurfaceVariant = TextoSecundario,
-        error = RojoError,
-        onError = Blanco,
+        primary = AzulPrimario,
+        onPrimary = AzulSobrePrimario,
+        primaryContainer = AzulContenedor,
+        onPrimaryContainer = AzulSobreContenedor,
+        secondary = SecundarioClaro,
+        onSecondary = AzulSobrePrimario,
+        secondaryContainer = SecundarioContenedorClaro,
+        onSecondaryContainer = SecundarioSobreContenedorClaro,
+        tertiary = TerciarioClaro,
+        onTertiary = AzulSobrePrimario,
+        tertiaryContainer = TerciarioContenedorClaro,
+        onTertiaryContainer = TerciarioSobreContenedorClaro,
+        background = FondoClaro,
+        onBackground = TextoClaro,
+        surface = SuperficieClaro,
+        onSurface = TextoClaro,
+        surfaceVariant = SuperficieVarianteClaro,
+        onSurfaceVariant = TextoVarianteClaro,
+        outline = BordeClaro,
+        outlineVariant = BordeVarianteClaro,
+        error = ErrorClaro,
+        onError = AzulSobrePrimario,
+        errorContainer = ErrorContenedorClaro,
+        onErrorContainer = ErrorSobreContenedorClaro,
     )
 
 private val EsquemaOscuro =
     darkColorScheme(
-        primary = AzulClaro,
-        onPrimary = AzulOscuro,
-        primaryContainer = AzulMedio,
-        onPrimaryContainer = Blanco,
-        secondary = AzulClaro,
-        onSecondary = AzulOscuro,
-        background = ColorFondoOscuro,
-        onBackground = Blanco,
-        surface = ColorSuperficieOscura,
-        onSurface = Blanco,
-        error = RojoError,
-        onError = Blanco,
+        primary = PrimarioOscuro,
+        onPrimary = SobrePrimarioOscuro,
+        primaryContainer = ContenedorPrimarioOscuro,
+        onPrimaryContainer = SobreContenedorPrimarioOscuro,
+        secondary = SecundarioOscuro,
+        onSecondary = SobrePrimarioOscuro,
+        secondaryContainer = SecundarioContenedorOscuro,
+        onSecondaryContainer = SecundarioSobreContenedorOscuro,
+        tertiary = TerciarioOscuro,
+        onTertiary = TerciarioSobreContenedorOscuro,
+        tertiaryContainer = TerciarioContenedorOscuro,
+        onTertiaryContainer = TerciarioSobreContenedorOscuro,
+        background = FondoOscuro,
+        onBackground = TextoOscuroTema,
+        surface = SuperficieOscuro,
+        onSurface = TextoOscuroTema,
+        surfaceVariant = SuperficieVarianteOscuro,
+        onSurfaceVariant = TextoVarianteOscuro,
+        outline = BordeOscuro,
+        outlineVariant = BordeVarianteOscuro,
+        error = ErrorOscuro,
+        onError = ErrorSobreOscuro,
+        errorContainer = ErrorContenedorOscuro,
+        onErrorContainer = ErrorSobreContenedorOscuro,
     )
 
 /**
@@ -60,6 +74,7 @@ fun MiKargaTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) EsquemaOscuro else EsquemaClaro,
         typography = MiKargaTypography,
+        shapes = MiKargaShapes,
         content = content,
     )
 }
