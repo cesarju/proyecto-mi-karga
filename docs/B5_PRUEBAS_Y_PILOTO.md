@@ -32,9 +32,9 @@ ya está completado.
 Fecha de verificación local: **2026-11-28**; verificaciones API/piloto:
 **2026-11-29**.
 Responsable del piloto: **Pendiente de asignar**.
-Resultado global: verificación local **OK**; P-01/P-02/P-23 **Parciales** y
-P-21 **Ejecutado** (ver §6). CI, pruebas instrumentadas y cierre del piloto
-**Pendientes de ejecución**.
+Resultado global: verificación local **OK**; P-21 **Ejecutado**;
+P-01/P-02/P-17/P-18/P-19/P-20/P-23 **Parciales** (ver §6). CI, pruebas
+instrumentadas y cierre del piloto **Pendientes de ejecución**.
 
 ## 2. Cobertura
 
@@ -113,10 +113,10 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | P-14 | Offline R3 | Con modo avion, abrir ruta cacheada, registrar entrega e incidencia; la app muestra **Pendiente de sincronizar** tras cerrar y reabrir | Pendiente de ejecución |
 | P-15 | Sync R3 y reintento | Al recuperar red, WorkManager sube evidencia y envia entrega/incidencia con el mismo `client_id`; no hay duplicados | Pendiente de ejecución |
 | P-16 | Supervision Android | Logistica ve R1/R2/R3 activas con próxima parada y ETA; polling de 15 s y cache offline | Pendiente de ejecución |
-| P-17 | Dashboard flota (admin) | Abrir mapa Leaflet; marcadores con patente, conductor, estado y ultima posicion de las rutas activas | Pendiente de ejecución |
-| P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | Pendiente de ejecución |
-| P-19 | Detalle y evidencia | Abrir detalle de R1 y R2; fotos/firmas se muestran con URLs firmadas de TTL 3600 | Pendiente de ejecución |
-| P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | Pendiente de ejecución |
+| P-17 | Dashboard flota (admin) | Abrir mapa Leaflet; marcadores con patente, conductor, estado y ultima posicion de las rutas activas | **Parcial**: RPC `fleet` 200 con `totals` reales y `drivers: []`; mapa/UI no verificada (§6.4) |
+| P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | **Parcial**: RPC `deliveries` 200 para admin y logística con 1 fila real; filtros/UI no verificados (§6.4) |
+| P-19 | Detalle y evidencia | Abrir detalle de R1 y R2; fotos/firmas se muestran con URLs firmadas de TTL 3600 | **Parcial**: `deliveryDetail` 200 sin evidencia aún; TTL no verificable (§6.4) |
+| P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | **Parcial**: tres RPC 200 con datos reales; granularidad y CSV en UI pendientes (§6.4) |
 | P-21 | Health y monitor | `GET /health` responde 200 en < 3 s; `POST` responde 405 con `Allow: GET, HEAD` | **Ejecutado**: 200 en 215/304 ms; `POST` 405 con `Allow: GET, HEAD` (§6) |
 | P-22 | Observabilidad | Eventos `ruta_iniciada`, `ruta_finalizada`, `parada_completada`, `incidencia_registrada`, `notificacion_abierta` y `recalculo_recibido` presentes; sin PII en parametros | Pendiente de ejecución |
 | P-23 | Seguridad | RLS activo en todas las tablas, `anon` sin acceso, bucket `evidences` privado y `service_role` ausente en cliente | **Parcial**: `anon` devuelve `[]` en `users`; listado de `evidences` solo con token; metadata del bucket requiere confirmación (H-03) |
@@ -188,3 +188,22 @@ sin cabeceras CORS. Por eso P-01 queda **Parcial**.
   verificado (H-03).
 - No se encontró `service_role` en el bundle ni en la configuración pública del
   dashboard; la comprobación definitiva queda pendiente del cierre de P-23.
+
+### 6.4 P-17 a P-20 — API del dashboard
+
+Script temporal: `E:\UnityTemp\opencode\pilot-dashboard-api.mjs`. Rango usado:
+`2026-11-01T00:00:00Z` a `2026-12-01T00:00:00Z`. Todas las llamadas usaron
+tokens Firebase reales y devolvieron HTTP 200.
+
+| Acción | Resultado |
+| --- | --- |
+| `fleet` (admin) | `drivers: []`, `totals: {active:1, available:2, outOfService:0}`. No hay conductores que cumplan los filtros actuales de recorrido activo; no se concluye fallo sin revisar el estado de la carga. |
+| `deliveries` (admin y logística) | 1 fila: `13b9c6d0-a6f4-4fbe-87e8-d00c10ae2c04`, `pending`, tienda Sopocachi, conductor `maria`, carga/ruta `car-1795993063749-2`. |
+| `deliveryDetail` | 200 para esa entrega; `items: []`, `incidents: []`, `evidenceUrl`/`signatureUrl` `null`. |
+| `reportSummary` | `total=1`, `pending=1`, `distanceKm=12.4`, `durationMinutes=0`. |
+| `reportPeriods` (`bucket=day`) | Un periodo `2026-11-29` con los mismos totales. |
+| `driverPerformance` | Un conductor (`maria`) con `total=1`, `completionRate=0`. |
+
+Estas respuestas son evidencia de backend real, no de interfaz: no sustituyen
+la comprobación visual de mapa, filtros, cambio de granularidad ni exportación
+CSV.
