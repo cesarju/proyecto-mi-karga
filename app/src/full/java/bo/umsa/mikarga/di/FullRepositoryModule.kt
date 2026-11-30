@@ -53,7 +53,9 @@ import bo.umsa.mikarga.domain.service.SincronizadorPosiciones
 import bo.umsa.mikarga.domain.service.SupervisionRemota
 import bo.umsa.mikarga.domain.service.TemporizadorCorrutinas
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
+import bo.umsa.mikarga.domain.service.UbicacionDispositivo
 import bo.umsa.mikarga.location.RastreoGpsImpl
+import bo.umsa.mikarga.location.UbicacionDispositivoImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -125,6 +127,10 @@ abstract class FullRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarRastreoGps(impl: RastreoGpsImpl): RastreoGps
+
+    @Binds
+    @Singleton
+    abstract fun enlazarUbicacionDispositivo(impl: UbicacionDispositivoImpl): UbicacionDispositivo
 
     @Binds
     @Singleton

@@ -16,4 +16,10 @@ interface NavegacionService {
         destino: Coordenada,
         etiqueta: String,
     ): String
+
+    /** URI con origen real, todas las paradas pendientes y destino en la ultima. */
+    fun uriGoogleMaps(
+        ruta: Ruta,
+        origen: Coordenada,
+    ): String
 }

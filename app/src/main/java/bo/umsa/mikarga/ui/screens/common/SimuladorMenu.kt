@@ -6,19 +6,25 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +36,9 @@ import androidx.compose.ui.unit.dp
 import bo.umsa.mikarga.domain.model.ResultadoRecalculo
 import bo.umsa.mikarga.ui.common.etiqueta
 import bo.umsa.mikarga.ui.common.formatearEta
+import bo.umsa.mikarga.ui.screens.rutas.VelocidadSimulacion
 
-/** Menu desplegable con los controles del simulador del flavor demo. */
+/** Panel plegable del simulador: visible solo en el flavor demo. */
 @Composable
 fun SimuladorMenu(
     conectado: Boolean,
@@ -39,11 +46,19 @@ fun SimuladorMenu(
     alSimularTrafico: () -> Unit,
     alCambiarConexion: (Boolean) -> Unit,
     alElegirAlternativa: (() -> Unit)? = null,
+    velocidad: VelocidadSimulacion? = null,
+    alCambiarVelocidad: ((VelocidadSimulacion) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var abierto by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { abierto = true }, modifier = modifier) {
-        Icon(Icons.Filled.MoreVert, contentDescription = "Abrir simulador")
+    TextButton(
+        onClick = { abierto = true },
+        modifier = modifier.height(36.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Icon(Icons.Filled.MoreVert, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(2.dp))
+        Text("Simulación", style = MaterialTheme.typography.labelSmall)
     }
     DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
         DropdownMenuItem(
@@ -76,6 +91,23 @@ fun SimuladorMenu(
                 alCambiarConexion(!conectado)
             },
         )
+        if (velocidad != null && alCambiarVelocidad != null) {
+            DropdownMenuItem(text = { Text("Velocidad de simulación") }, enabled = false, onClick = {})
+            VelocidadSimulacion.entries.forEach { opcion ->
+                DropdownMenuItem(
+                    text = { Text(opcion.etiqueta) },
+                    trailingIcon = {
+                        if (opcion == velocidad) {
+                            Icon(Icons.Filled.Check, contentDescription = "Seleccionada")
+                        }
+                    },
+                    onClick = {
+                        abierto = false
+                        alCambiarVelocidad(opcion)
+                    },
+                )
+            }
+        }
     }
 }
 

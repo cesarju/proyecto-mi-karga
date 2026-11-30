@@ -19,7 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import bo.umsa.mikarga.BuildConfig
 import bo.umsa.mikarga.domain.model.EstadoParada
 import bo.umsa.mikarga.domain.model.ParadaRuta
 import bo.umsa.mikarga.ui.common.avanceRuta
@@ -97,7 +97,7 @@ fun RecorridoScreen(
         alCambiarConexion = viewModel::cambiarConexion,
         alElegirAlternativa = viewModel::aplicarAlternativa,
         alAbrirMaps = {
-            val uri = viewModel.uriSiguiente()
+            val uri = viewModel.uriRutaCompleta()
             if (uri != null) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
             }
@@ -132,13 +132,17 @@ private fun RecorridoContenido(
                     }
                 },
                 actions = {
-                    SimuladorMenu(
-                        conectado = estado.conectado,
-                        alSimularDesvio = alSimularDesvio,
-                        alSimularTrafico = alSimularTrafico,
-                        alCambiarConexion = alCambiarConexion,
-                        alElegirAlternativa = if (estado.alternativa != null) alElegirAlternativa else null,
-                    )
+                    if (BuildConfig.FLAVOR == "demo") {
+                        SimuladorMenu(
+                            conectado = estado.conectado,
+                            alSimularDesvio = alSimularDesvio,
+                            alSimularTrafico = alSimularTrafico,
+                            alCambiarConexion = alCambiarConexion,
+                            alElegirAlternativa = if (estado.alternativa != null) alElegirAlternativa else null,
+                            velocidad = estado.velocidad,
+                            alCambiarVelocidad = alCambiarVelocidad,
+                        )
+                    }
                 },
             )
         },
@@ -173,7 +177,7 @@ private fun RecorridoContenido(
                         }
                     }
                     if (estado.enRecorrido) {
-                        RecorridoActivo(estado, alCambiarVelocidad, alAbrirMaps, alRegistrarEntrega)
+                        RecorridoActivo(estado, alAbrirMaps, alRegistrarEntrega)
                     }
                 }
             }
@@ -184,7 +188,6 @@ private fun RecorridoContenido(
 @Composable
 private fun RecorridoActivo(
     estado: RecorridoUiState,
-    alCambiarVelocidad: (VelocidadSimulacion) -> Unit,
     alAbrirMaps: () -> Unit,
     alRegistrarEntrega: (String, String) -> Unit,
 ) {
@@ -198,16 +201,6 @@ private fun RecorridoActivo(
     ) {
         item {
             TarjetaRecalculo(estado.ultimoRecalculo)
-            Text("Velocidad de simulación", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VelocidadSimulacion.entries.forEach { velocidad ->
-                    FilterChip(
-                        selected = estado.velocidad == velocidad,
-                        onClick = { alCambiarVelocidad(velocidad) },
-                        label = { Text(velocidad.etiqueta) },
-                    )
-                }
-            }
             MapaRuta(
                 ruta = ruta,
                 modifier = Modifier.fillMaxWidth(),
@@ -215,7 +208,7 @@ private fun RecorridoActivo(
                 trazadoSiguiente = estado.trazadoSiguiente,
                 alternativa = estado.alternativa,
             )
-            if (estado.alternativa != null) {
+            if (BuildConfig.FLAVOR == "demo" && estado.alternativa != null) {
                 Text(
                     "Ruta alternativa disponible (línea punteada). Tráfico simulado en el tramo principal.",
                     style = MaterialTheme.typography.bodySmall,

@@ -19,6 +19,7 @@ import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
 import bo.umsa.mikarga.domain.service.RoutingService
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
+import bo.umsa.mikarga.domain.service.UbicacionDispositivo
 import bo.umsa.mikarga.domain.usecase.CalcularRutaUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarConexionUseCase
 import bo.umsa.mikarga.domain.usecase.ElegirRutaAlternativaUseCase
@@ -103,11 +104,13 @@ class RecorridoViewModel
         private val navegacion: NavegacionService,
         private val routing: RoutingService,
         private val temporizador: TemporizadorSimulacion,
+        private val ubicacion: UbicacionDispositivo,
     ) : ViewModel() {
         private val _estado = MutableStateFlow(RecorridoUiState())
         val estado: StateFlow<RecorridoUiState> = _estado.asStateFlow()
 
         private var bucle: Job? = null
+        private var seguimiento: Job? = null
 
         init {
             viewModelScope.launch { simulacion.conectado.collect { conectado -> _estado.update { it.copy(conectado = conectado) } } }
@@ -124,20 +127,25 @@ class RecorridoViewModel
                 try {
                     val carga = miCarga(conductorId)
                     val ruta = carga?.let { obtenerRuta(it.id) ?: calcularRuta(it.id) }
+                    val inicio = ruta?.let { ubicacion.ultimaConocida() ?: it.planta }
                     val (distancia, eta) =
-                        ruta?.let { distanciaYEta(it, it.planta) } ?: (0.0 to 0)
+                        ruta?.let { distanciaYEta(it, inicio ?: it.planta) } ?: (0.0 to 0)
                     _estado.update { estado ->
                         estado.copy(
                             carga = carga,
                             ruta = ruta,
-                            posicion = ruta?.planta,
+                            posicion = inicio,
                             distanciaSiguienteKm = distancia,
                             etaSiguienteMinutos = eta,
                             cargando = false,
                             enRecorrido = carga?.estado == EstadoCarga.IN_TRANSIT,
                         )
                     }
-                    if (carga?.estado == EstadoCarga.IN_TRANSIT) iniciarBucle()
+                    if (carga?.estado == EstadoCarga.IN_TRANSIT &&
+                        (!ubicacion.esReal || _estado.value.gpsVerificado)
+                    ) {
+                        iniciarSeguimiento()
+                    }
                 } catch (e: ErrorDominio) {
                     _estado.update { it.copy(cargando = false, error = e.message) }
                 }
@@ -162,6 +170,7 @@ class RecorridoViewModel
                     )
                 }
             }
+            if (gpsListo && _estado.value.enRecorrido) iniciarSeguimiento()
         }
 
         fun iniciarRecorrido() {
@@ -171,19 +180,25 @@ class RecorridoViewModel
                 try {
                     val ruta = iniciarRecorrido(cargaId, actual.conductorId)
                     val actualizada = actual.carga?.copy(estado = EstadoCarga.IN_TRANSIT)
-                    val (distancia, eta) = distanciaYEta(ruta, ruta.planta)
+                    val inicio = ubicacion.ultimaConocida() ?: ruta.planta
+                    val (distancia, eta) = distanciaYEta(ruta, inicio)
                     _estado.update {
                         it.copy(
                             carga = actualizada,
                             ruta = ruta,
-                            posicion = ruta.planta,
+                            posicion = inicio,
                             distanciaSiguienteKm = distancia,
                             etaSiguienteMinutos = eta,
                             enRecorrido = true,
-                            mensaje = "Recorrido iniciado. El vehiculo se mueve de forma simulada.",
+                            mensaje =
+                                if (ubicacion.esReal) {
+                                    "Recorrido iniciado. Siguiendo la ubicación real del dispositivo."
+                                } else {
+                                    "Recorrido iniciado. El vehiculo se mueve de forma simulada."
+                                },
                         )
                     }
-                    iniciarBucle()
+                    iniciarSeguimiento()
                 } catch (e: ErrorDominio) {
                     _estado.update { it.copy(error = e.message) }
                 }
@@ -192,7 +207,7 @@ class RecorridoViewModel
 
         fun cambiarVelocidad(velocidad: VelocidadSimulacion) {
             _estado.update { it.copy(velocidad = velocidad) }
-            if (_estado.value.enRecorrido) iniciarBucle()
+            if (_estado.value.enRecorrido && !ubicacion.esReal) iniciarBucle()
         }
 
         /** Un paso de la simulacion. Publico para poder probarlo sin coroutines. */
@@ -352,17 +367,70 @@ class RecorridoViewModel
             }
         }
 
-        /** URI para el intent de navegacion hacia la siguiente parada. */
-        fun uriSiguiente(): String? {
-            val destino = _estado.value.siguiente ?: return null
-            return navegacion.uriGoogleMaps(destino.coordenada, destino.nombre)
+        /** URI para abrir la ruta completa en Google Maps. */
+        fun uriRutaCompleta(): String? {
+            val ruta = _estado.value.ruta ?: return null
+            if (ruta.pendientes.isEmpty()) return null
+            val origen = _estado.value.posicion ?: ruta.planta
+            return navegacion.uriGoogleMaps(ruta, origen)
         }
 
         fun consumirMensaje() = _estado.update { it.copy(error = null, mensaje = null) }
 
         override fun onCleared() {
             bucle?.cancel()
+            seguimiento?.cancel()
             super.onCleared()
+        }
+
+        /** Actualiza el marcador con una lectura real del GPS. */
+        private fun actualizarConUbicacion(coordenada: Coordenada) {
+            val rutaInicial = _estado.value.ruta ?: return
+            var rutaActual = rutaInicial
+            val siguiente = rutaInicial.siguiente
+            var distancia = 0.0
+            if (siguiente != null) {
+                distancia = routing.distanciaMetros(coordenada, siguiente.coordenada) / 1_000.0
+                if (distancia <= UMBRAL_ENTREGA_METROS / 1_000.0) {
+                    val entregadas =
+                        rutaInicial.paradas.map { parada ->
+                            if (parada.id == siguiente.id) parada.copy(estado = EstadoParada.ENTREGADA) else parada
+                        }
+                    rutaActual = rutaInicial.copy(paradas = entregadas)
+                    viewModelScope.launch { marcarParada(rutaInicial.id, siguiente.id) }
+                    distancia =
+                        rutaActual.siguiente?.let { routing.distanciaMetros(coordenada, it.coordenada) / 1_000.0 } ?: 0.0
+                }
+            }
+            val eta = ceil(distancia / ParametrosRuta.VELOCIDAD_URBANA_KMH * 60.0).toInt()
+            _estado.update {
+                it.copy(
+                    ruta = rutaActual,
+                    posicion = coordenada,
+                    distanciaSiguienteKm = distancia,
+                    etaSiguienteMinutos = eta,
+                    mensaje =
+                        if (siguiente != null && rutaActual.siguiente?.id != siguiente.id) {
+                            "Parada entregada: ${siguiente.nombre}."
+                        } else {
+                            it.mensaje
+                        },
+                )
+            }
+        }
+
+        private fun iniciarSeguimiento() {
+            if (!_estado.value.enRecorrido) return
+            if (!ubicacion.esReal) {
+                iniciarBucle()
+                return
+            }
+            if (seguimiento?.isActive == true) return
+            bucle?.cancel()
+            seguimiento =
+                viewModelScope.launch {
+                    ubicacion.observar().collect { actualizarConUbicacion(it) }
+                }
         }
 
         private fun distanciaYEta(

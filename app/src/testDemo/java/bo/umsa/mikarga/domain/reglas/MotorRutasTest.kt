@@ -21,6 +21,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URLEncoder
 
 /** Pruebas exhaustivas del motor de rutas local y sus reglas. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -271,13 +272,28 @@ class MotorRutasTest {
         val posicion = Coordenada(-16.5, -68.12)
 
         val trazado = navegacion.trazadoHaciaSiguiente(ruta, posicion)
-        val uri = navegacion.uriGoogleMaps(ruta.siguiente?.coordenada ?: ruta.planta, "Tienda Norte")
+        val uriDestino = navegacion.uriGoogleMaps(ruta.siguiente?.coordenada ?: ruta.planta, "Tienda Norte")
+        val uriCompleta = navegacion.uriGoogleMaps(ruta, posicion)
 
         assertEquals(posicion, trazado.first())
         assertEquals(ruta.siguiente?.coordenada, trazado.last())
-        assertTrue(uri.startsWith("https://www.google.com/maps/dir/"))
-        assertTrue(uri.contains("Tienda+Norte"))
+        assertTrue(uriDestino.startsWith("https://www.google.com/maps/dir/"))
+        assertTrue(uriDestino.contains("Tienda+Norte"))
+
+        val pendientes = ruta.pendientes
+        val textoOrigen = URLEncoder.encode("-16.500000,-68.120000", "UTF-8")
+        val textoDestino = URLEncoder.encode(texto(pendientes.last().coordenada), "UTF-8")
+        val textoWaypoints =
+            URLEncoder.encode(pendientes.dropLast(1).joinToString("|") { texto(it.coordenada) }, "UTF-8")
+        assertTrue(uriCompleta.startsWith("https://www.google.com/maps/dir/"))
+        assertTrue(uriCompleta.contains("origin=$textoOrigen"))
+        assertTrue(uriCompleta.contains("waypoints=$textoWaypoints"))
+        assertTrue(uriCompleta.contains("destination=$textoDestino"))
+        assertTrue(uriCompleta.contains("destination_name=${URLEncoder.encode(pendientes.last().nombre, "UTF-8")}"))
     }
+
+    private fun texto(coordenada: Coordenada): String =
+        String.format(java.util.Locale.US, "%.6f,%.6f", coordenada.latitud, coordenada.longitud)
 
     private class RelojSecuencial(
         vararg val tiempos: Long,

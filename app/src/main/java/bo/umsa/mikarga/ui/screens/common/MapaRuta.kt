@@ -72,7 +72,8 @@ fun MapaRuta(
             if (posicionVehiculo != null) {
                 Marker(
                     state = rememberMarkerState(position = posicionVehiculo.aLatLng()),
-                    title = "Vehiculo",
+                    title = "Mi ubicación (GPS)",
+                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE),
                 )
             }
             Polyline(

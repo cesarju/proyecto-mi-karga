@@ -17,6 +17,7 @@ import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.data.fake.NotificacionLocalService
 import bo.umsa.mikarga.data.fake.RastreoGpsDemo
 import bo.umsa.mikarga.data.fake.SincronizadorPosicionesDemo
+import bo.umsa.mikarga.data.fake.UbicacionDemo
 import bo.umsa.mikarga.domain.repository.AuthRepository
 import bo.umsa.mikarga.domain.repository.CargaRepository
 import bo.umsa.mikarga.domain.repository.EntregaRepository
@@ -42,6 +43,7 @@ import bo.umsa.mikarga.domain.service.RoutingService
 import bo.umsa.mikarga.domain.service.SincronizadorPosiciones
 import bo.umsa.mikarga.domain.service.TemporizadorCorrutinas
 import bo.umsa.mikarga.domain.service.TemporizadorSimulacion
+import bo.umsa.mikarga.domain.service.UbicacionDispositivo
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -107,6 +109,10 @@ abstract class DemoRepositoryModule {
     @Binds
     @Singleton
     abstract fun enlazarRastreoGps(impl: RastreoGpsDemo): RastreoGps
+
+    @Binds
+    @Singleton
+    abstract fun enlazarUbicacionDispositivo(impl: UbicacionDemo): UbicacionDispositivo
 
     @Binds
     @Singleton

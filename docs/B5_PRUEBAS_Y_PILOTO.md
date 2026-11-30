@@ -16,10 +16,10 @@ ya está completado.
 | ID | Suite | Comando / verificacion | Entorno | Estado | Evidencia |
 | --- | --- | --- | --- | --- | --- |
 | T-01 | Android unit (`demoDebug`) | `.\gradlew.bat testDemoDebugUnitTest` | Local / CI | Ejecutado localmente | 44 suites / 220 tests, 0 fallos (`app/build/test-results/testDemoDebugUnitTest/`) |
-| T-02 | Android unit (`fullDebug`) | `.\gradlew.bat testFullDebugUnitTest` | Local / CI | Ejecutado localmente | 55 suites / 265 tests, 0 fallos (`app/build/test-results/testFullDebugUnitTest/`) |
+| T-02 | Android unit (`fullDebug`) | `.\gradlew.bat testFullDebugUnitTest` | Local / CI | Ejecutado localmente | 59 suites / 285 tests, 0 fallos (`app/build/test-results/testFullDebugUnitTest/`) |
 | T-03 | UI Compose/Espresso | `.\gradlew.bat connectedDemoDebugAndroidTest` (CI) y `connectedFullDebugAndroidTest` (local) | Dispositivo/emulador API 34 | Pendiente de ejecución | APKs `androidTest` de ambos flavors compilados; sin dispositivo local |
 | T-04 | Estilo y analisis | `.\gradlew.bat ktlintCheck detekt` | Local / CI | Ejecutado localmente | `BUILD SUCCESSFUL` |
-| T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 %, full 80.53 %; ambas verificaciones obligatorias pasaron |
+| T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 % (verificación previa); full 80.08 % (15.511/19.370 instrucciones), verificación obligatoria reejecutada el 2026-11-30 |
 | T-06 | Build release con R8 | `.\gradlew.bat assembleFullRelease` con keystore de CI | CI (secretos) | Parcial | R8/shrink ejecutados; `app-full-release-unsigned.apk` generado. Firma real pendiente de secretos |
 | T-07 | Dashboard | `npm ci && npm run typecheck && npm run lint && npm run format:check && npm run test -- --run && npm run build` | Local / job `dashboard` | Ejecutado localmente | 54/54 tests, sin `any`, build OK; cobertura informativa 80.52 % statements |
 | T-08 | Edge Functions (Deno) | `deno fmt --check && deno lint && deno test && deno check dashboard/index.ts health/index.ts` | Local / job `backend` | Ejecutado localmente | 98/98 tests, 0 fallos; fmt/lint/check OK (Deno 2.9.6) |
@@ -30,11 +30,13 @@ ya está completado.
 | T-13 | Smoke App Distribution | Instalar build del grupo de testers y completar login + ruta + entrega | Dispositivo piloto | Pendiente de ejecución | — |
 
 Fecha de verificación local: **2026-11-28**; verificaciones API/piloto:
-**2026-11-29**.
+**2026-11-29**; reverificación Android `fullDebug`: **2026-11-30**.
 Responsable del piloto: **Pendiente de asignar**.
 Resultado global: verificación local **OK**; P-01, P-20 y P-21 **Ejecutados**;
 P-02/P-17/P-18/P-19/P-23 **Parciales** (ver §6). CI, pruebas instrumentadas y
-cierre del piloto **Pendientes de ejecución**.
+cierre del piloto **Pendientes de ejecución**. La mejora de ruta completa, GPS
+real y panel de simulación (§6.7) quedó verificada por unit tests y build
+`fullDebug`; su comprobación en el dispositivo del piloto está pendiente.
 
 ## 2. Cobertura
 
@@ -47,9 +49,13 @@ rompen el build si la cobertura baja del umbral.
 | Modulo | Paquete / ruta | Cobertura minima | Cobertura obtenida | Estado |
 | --- | --- | --- | --- | --- |
 | Android `domain` + `data` (`demoDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 83.60 % (9.699/11.601 instrucciones) | Ejecutado localmente |
-| Android `domain` + `data` (`fullDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 80.53 % (13.374/16.607 instrucciones) | Ejecutado localmente |
+| Android `domain` + `data` (`fullDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 80.08 % (15.511/19.370 instrucciones) | Ejecutado localmente el 2026-11-30 |
 | Dashboard | `dashboard/src/**` (vitest coverage) | Informativo | 80.52 % statements, 85.32 % branches | Ejecutado localmente |
 | Backend compartido | `backend/supabase/functions/_shared/**` | Informativo | No medido | Sin reporte de cobertura Deno |
+
+La cifra de `demoDebug` corresponde a la verificación previa; el cambio de
+ruta completa/GPS real no ejecutó `demoDebug` por decisión del piloto y solo se
+reverificó `fullDebug`, que es el flavor usado en el dispositivo real.
 
 Si algun modulo obligatorio queda por debajo del 80 %, el PR no se aprueba y
 no se crea la rama `release/*` ni el tag `v*`.
@@ -75,6 +81,10 @@ no se crea la rama `release/*` ni el tag `v*`.
 - [ ] Firma real del `fullRelease` desde `KEYSTORE_BASE64` y distribucion al
       grupo de testers.
 - [ ] Aprobacion manual de `production` en `cd-backend.yml`.
+- [ ] Instalar el APK `fullDebug` actual en `RZ8R90Z44XE` y verificar en el
+      dispositivo: marcador “Mi ubicación (GPS)” con GPS real, botón que abre la
+      ruta completa con todas las paradas pendientes y ausencia de controles de
+      simulación en `full` (panel plegable solo en `demo`).
 
 ## 4. Piloto de tres rutas en La Paz
 
@@ -140,7 +150,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS`; además no aparecen en `public.users` | Firebase Auth real / `admin-users list` | Respuestas en §6; `admin-users list` devuelve 5 usuarios sin estos `username` | **Descartados por decisión del piloto**; R2/R3 quedan pendientes de conductor | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
 | H-04 | Media | La CLI `supabase` no estaba en el `PATH` y no hay remote de Git; el deploy se resolvió con `npx -y supabase` | Entorno local | Deploy de `dashboard` confirmado; `git remote -v` vacío | Parcial: deploy OK; CI real sigue bloqueada | Pendiente de asignar |
-| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas`; Google devolvió 403 por facturación/permisos | Geometría vial real vía OSRM desplegada; pendiente de verificación visual en dispositivo | Pendiente de asignar |
+| H-05 | Media | El mapa de la app dibujaba una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas`; Google devolvió 403 por facturación/permisos; usuario confirmó visualmente el trazado por calles | **Resuelto** con geometría vial OSRM desplegada y verificación visual del usuario (§6.6) | Pendiente de asignar |
 
 Firma del piloto: **Pendiente de ejecución**.
 Fecha de cierre: **Pendiente de ejecución**.
@@ -327,7 +337,55 @@ devolvió:
 }
 ```
 
-El APK `fullDebug` se recompiló correctamente. Falta conectar el dispositivo
-`RZ8R90Z44XE`, instalar el APK y confirmar visualmente que el recorrido sigue
-calles. H-05 queda **Geometría vial verificada en backend; pendiente de
-verificación en dispositivo**.
+El APK `fullDebug` se recompiló correctamente y el usuario del piloto confirmó
+visualmente que la app abre y marca las rutas por calles de forma adecuada.
+H-05 queda **Resuelto**: geometría vial verificada en backend y en dispositivo.
+
+### 6.7 Recorrido completo, GPS real y simulaciones plegables
+
+Solicitud del piloto: abrir la ruta completa en Google Maps, marcar la posición
+real del celular y dejar las simulaciones ocultas en `full` / plegables en
+`demo`.
+
+Cambios verificados por código y unit tests:
+
+- `UbicacionDispositivo` expone `esReal`, `observar()` y `ultimaConocida()`.
+  En `full`, `UbicacionDispositivoImpl` usa `FusedLocationProviderClient` con
+  `PRIORITY_HIGH_ACCURACY`, intervalo de 2 s y descarte de lecturas con
+  precisión mayor a 50 m; si no hay permiso o última posición válida, el
+  ViewModel conserva la planta. En `demo`, `UbicacionDemo` no lee GPS y el
+  simulador sigue moviendo el vehículo.
+- El envío de posiciones al backend no cambió: `RastreoGpsService` continúa
+  compartiendo cada 30 s durante un recorrido activo. El proveedor nuevo solo
+  alimenta el marcador local y la URI de navegación.
+- `NavegacionService.uriGoogleMaps(ruta, origen)` construye
+  `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=...&waypoints=...&destination=...&destination_name=...`
+  con todas las paradas pendientes como waypoints y la última como destino.
+  `RecorridoViewModel.uriRutaCompleta()` usa la posición real actual como
+  origen y `RecorridoScreen` la pasa al botón **Abrir en Google Maps**.
+- `RecorridoViewModel` sustituye el bucle simulado por la suscripción al flujo
+  del GPS cuando `esReal`, cancela ambos `Job` en `onCleared()` y mantiene la
+  detección de entrega por proximidad.
+- `MapaRuta` rotula el marcador local como **Mi ubicación (GPS)** con icono
+  azul. `SimuladorMenu` solo se compone en `demo`, como un botón compacto
+  **Simulación** con desvío, tráfico, conexión, alternativa y velocidades
+  x1/x5/x10 dentro del menú; en `full` no aparece, igual que la nota de
+  tráfico/alternativa.
+
+Evidencia local del 2026-11-30, usando solo `fullDebug`:
+
+- `ktlintCheck`, `detekt`, `testFullDebugUnitTest`, `assembleFullDebug` y
+  `jacocoFullDebugUnitTestCoverageVerification`: **BUILD SUCCESSFUL**.
+- 59 suites / **285 tests**, 0 fallos, 0 errores, 0 omitidos.
+- Cobertura obligatoria `domain` + `data` en `fullDebug`: **80.08 %**
+  (15.511/19.370 instrucciones). Se añadieron pruebas de
+  `RegistrarIncidenciaUseCase` y `GestorTokensPushImpl` para recuperar el
+  umbral después de incorporar las ramas nuevas.
+- APK generado: `app/build/outputs/apk/full/debug/app-full-debug.apk`
+  (26.127.205 bytes, 2026-11-30 10:40:12).
+
+No se ejecutó `demoDebug`. `adb devices` no devolvió dispositivos, por lo que
+la comprobación visual de este cambio específico queda **Pendiente**: al
+conectar `RZ8R90Z44XE` debe instalarse el APK `fullDebug` y verificarse el
+marcador GPS real, la ruta completa en Maps y la ausencia de simulaciones en
+`full`. El panel plegable de `demo` tampoco fue verificado visualmente.

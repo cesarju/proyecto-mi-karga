@@ -12,9 +12,11 @@ import bo.umsa.mikarga.domain.model.EstadoParada
 import bo.umsa.mikarga.domain.model.MotivoCambio
 import bo.umsa.mikarga.domain.model.ResultadoPosicion
 import bo.umsa.mikarga.domain.model.ResultadoRecalculo
+import bo.umsa.mikarga.domain.model.Ruta
 import bo.umsa.mikarga.domain.model.SolicitudParada
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
+import bo.umsa.mikarga.domain.service.UbicacionDispositivo
 import bo.umsa.mikarga.domain.usecase.CalcularRutaUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarConexionUseCase
 import bo.umsa.mikarga.domain.usecase.ElegirRutaAlternativaUseCase
@@ -64,16 +66,19 @@ class RecorridoViewModelTest {
     private val cambiarConexionUC = mockk<CambiarConexionUseCase>()
     private val simulacion = mockk<SimulacionRepository>()
     private val navegacion = mockk<NavegacionService>()
+    private val ubicacion = mockk<UbicacionDispositivo>()
     private val conectado = Channel<Boolean>(Channel.UNLIMITED)
     private val pendientes = Channel<Int>(Channel.UNLIMITED)
+    private val ubicaciones = Channel<Coordenada>(Channel.UNLIMITED)
 
     @After
     fun cerrarFlujos() {
         conectado.close()
         pendientes.close()
+        ubicaciones.close()
     }
 
-    private fun crearViewModel(): RecorridoViewModel {
+    private fun crearViewModel(usaGpsReal: Boolean = false): RecorridoViewModel {
         conectado.trySend(true)
         pendientes.trySend(0)
         every { simulacion.conectado } returns conectado.receiveAsFlow()
@@ -81,7 +86,11 @@ class RecorridoViewModelTest {
         coEvery { simulacion.registrarOffline() } just Runs
         coEvery { marcarParada(any(), any()) } returns ruta
         coEvery { cambiarConexionUC(any()) } answers { conectado.trySend(firstArg<Boolean>()) }
-        every { navegacion.uriGoogleMaps(any(), any()) } returns "https://maps.test/ruta"
+        every { navegacion.uriGoogleMaps(any<Ruta>(), any<Coordenada>()) } returns "https://maps.test/ruta-completa"
+        every { ubicacion.esReal } returns usaGpsReal
+        every { ubicacion.observar() } returns ubicaciones.receiveAsFlow()
+        coEvery { ubicacion.ultimaConocida() } returns
+            if (usaGpsReal) Coordenada(-16.4901, -68.1194) else null
         return RecorridoViewModel(
             miCarga = miCarga,
             obtenerRuta = obtenerRuta,
@@ -96,6 +105,7 @@ class RecorridoViewModelTest {
             navegacion = navegacion,
             routing = motor,
             temporizador = A2Fixtures.TemporizadorInactivo,
+            ubicacion = ubicacion,
         )
     }
 
@@ -132,8 +142,8 @@ class RecorridoViewModelTest {
                     ?.id,
             )
             assertFalse(viewModel.estado.value.enRecorrido)
-            assertNotNull(viewModel.uriSiguiente())
-            assertEquals("https://maps.test/ruta", viewModel.uriSiguiente())
+            assertNotNull(viewModel.uriRutaCompleta())
+            assertEquals("https://maps.test/ruta-completa", viewModel.uriRutaCompleta())
         }
 
     @Test
@@ -317,5 +327,29 @@ class RecorridoViewModelTest {
 
             assertTrue(viewModel.estado.value.conectado)
             assertEquals(0, viewModel.estado.value.registrosPendientes)
+        }
+
+    @Test
+    fun `con gps real el marcador sigue la ubicacion del dispositivo`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            prepararCarga()
+            val viewModel = crearViewModel(usaGpsReal = true)
+            viewModel.inicializar(conductorId)
+            runCurrent()
+            viewModel.confirmarGps()
+            viewModel.iniciarRecorrido()
+            runCurrent()
+
+            val lectura = Coordenada(-16.5001, -68.1201)
+            ubicaciones.trySend(lectura)
+            runCurrent()
+
+            assertEquals(lectura, viewModel.estado.value.posicion)
+            assertTrue(
+                viewModel.estado.value.mensaje
+                    .orEmpty()
+                    .contains("ubicación real"),
+            )
+            coVerify(atLeast = 1) { ubicacion.ultimaConocida() }
         }
 }
