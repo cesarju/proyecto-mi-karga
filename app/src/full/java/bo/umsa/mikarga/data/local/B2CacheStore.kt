@@ -83,6 +83,7 @@ class B2CacheStore
             const val TIPO_ESTABLECIMIENTOS = "establecimientos"
             const val TIPO_VEHICULOS = "vehiculos"
             const val TIPO_CARGAS = "cargas"
+            const val TIPO_RUTAS = "rutas"
             private const val CATALOGO_ID = "catalogo"
         }
     }

@@ -14,6 +14,9 @@ import bo.umsa.mikarga.data.remote.dto.EstablecimientoEscrituraDto
 import bo.umsa.mikarga.data.remote.dto.HistorialEntregasDto
 import bo.umsa.mikarga.data.remote.dto.IncidenciaSyncRequestDto
 import bo.umsa.mikarga.data.remote.dto.OptimizarRutaRequestDto
+import bo.umsa.mikarga.data.remote.dto.ParadaActualizacionDto
+import bo.umsa.mikarga.data.remote.dto.ParadaEscrituraDto
+import bo.umsa.mikarga.data.remote.dto.ParadaFilaDto
 import bo.umsa.mikarga.data.remote.dto.PedidoActualizarRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoCrearRpc
 import bo.umsa.mikarga.data.remote.dto.PedidoDto
@@ -24,10 +27,14 @@ import bo.umsa.mikarga.data.remote.dto.ProductoEscrituraDto
 import bo.umsa.mikarga.data.remote.dto.RecalcularRutaRequestDto
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameRequest
 import bo.umsa.mikarga.data.remote.dto.ResolveUsernameResponse
+import bo.umsa.mikarga.data.remote.dto.RutaActualizacionDto
+import bo.umsa.mikarga.data.remote.dto.RutaEscrituraDto
+import bo.umsa.mikarga.data.remote.dto.RutaFilaDto
 import bo.umsa.mikarga.data.remote.dto.RutaRemoteDto
 import bo.umsa.mikarga.data.remote.dto.StoreConfirmRequestDto
 import bo.umsa.mikarga.data.remote.dto.SupervisionDto
 import bo.umsa.mikarga.data.remote.dto.TiendaDto
+import bo.umsa.mikarga.data.remote.dto.TiendaIdDto
 import bo.umsa.mikarga.data.remote.dto.UsuarioDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEscrituraDto
@@ -56,6 +63,10 @@ private const val PEDIDOS_SELECT =
 private const val CARGAS_SELECT =
     "id,external_id,vehicle_id,driver_id,status,created_at," +
         "orders(external_id,id),load_events(status,detail,created_at)"
+private const val RUTAS_SELECT =
+    "id,external_id,load_id,status,version,total_km,created_at," +
+        "loads(external_id,driver_id)," +
+        "route_stops(id,store_id,seq,eta,status,stores(external_id,name,address,lat,lng))"
 private const val RETORNAR_REPRESENTACION = "Prefer: return=representation"
 
 /** Respuesta de health check de una Edge Function de Supabase. */
@@ -239,6 +250,46 @@ interface MiKargaApi {
     suspend fun cambiarEstadoVehiculo(
         @Body body: VehiculoEstadoRpc,
     ): VehiculoDto
+
+    // --- Rutas persistidas: lectura por RLS y escritura de logistica --------
+    @GET("rest/v1/routes")
+    suspend fun listarRutas(
+        @Query("select") select: String = RUTAS_SELECT,
+        @Query("external_id") externalId: String? = null,
+        @Query("id") id: String? = null,
+        @Query("order") order: String = "created_at.desc",
+    ): List<RutaFilaDto>
+
+    @POST("rest/v1/routes")
+    @Headers(RETORNAR_REPRESENTACION)
+    suspend fun crearRuta(
+        @Body body: RutaEscrituraDto,
+    ): List<RutaFilaDto>
+
+    @PATCH("rest/v1/routes")
+    @Headers(RETORNAR_REPRESENTACION)
+    suspend fun actualizarRuta(
+        @Query("id") filtro: String,
+        @Body body: RutaActualizacionDto,
+    ): List<RutaFilaDto>
+
+    @GET("rest/v1/stores")
+    suspend fun listarTiendasIdentificadores(
+        @Query("select") select: String = "id,external_id",
+    ): List<TiendaIdDto>
+
+    @POST("rest/v1/route_stops")
+    @Headers(RETORNAR_REPRESENTACION)
+    suspend fun crearParada(
+        @Body body: ParadaEscrituraDto,
+    ): List<ParadaFilaDto>
+
+    @PATCH("rest/v1/route_stops")
+    @Headers(RETORNAR_REPRESENTACION)
+    suspend fun actualizarParada(
+        @Query("id") filtro: String,
+        @Body body: ParadaActualizacionDto,
+    ): List<ParadaFilaDto>
 
     // --- FASE B3: sincronizacion de posiciones y motor de rutas -------------
     @POST("functions/v1/positions")

@@ -12,6 +12,7 @@ import bo.umsa.mikarga.domain.model.Usuario
 import bo.umsa.mikarga.domain.model.Vehiculo
 import bo.umsa.mikarga.domain.reglas.CalculadoraPeso
 import bo.umsa.mikarga.domain.reglas.MaquinaEstadosCarga
+import bo.umsa.mikarga.domain.usecase.CalcularRutaUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarEstadoCargaUseCase
 import bo.umsa.mikarga.domain.usecase.CrearCargaUseCase
 import bo.umsa.mikarga.domain.usecase.ListarCargasUseCase
@@ -74,6 +75,7 @@ class CargasViewModel
         private val listarConductores: ListarConductoresUseCase,
         private val crearCarga: CrearCargaUseCase,
         private val cambiarEstado: CambiarEstadoCargaUseCase,
+        private val calcularRuta: CalcularRutaUseCase,
     ) : ViewModel() {
         private val _estado = MutableStateFlow(CargasUiState())
         val estado: StateFlow<CargasUiState> = _estado.asStateFlow()
@@ -177,13 +179,31 @@ class CargasViewModel
             viewModelScope.launch {
                 _estado.update { it.copy(guardando = true, error = null) }
                 try {
-                    crearCarga(
-                        pedidoIds = formulario.pedidoIds.toList(),
-                        vehiculoId = formulario.vehiculoId.orEmpty(),
-                        conductorId = formulario.conductorId.orEmpty(),
-                    )
+                    val carga =
+                        crearCarga(
+                            pedidoIds = formulario.pedidoIds.toList(),
+                            vehiculoId = formulario.vehiculoId.orEmpty(),
+                            conductorId = formulario.conductorId.orEmpty(),
+                        )
+                    // La ruta se planifica desde logistica: asi el conductor la
+                    // encuentra persistida con IDs reales de parada al iniciar.
+                    var rutaLista = true
+                    try {
+                        calcularRuta(carga.id)
+                    } catch (_: ErrorDominio) {
+                        rutaLista = false
+                    }
                     _estado.update {
-                        it.copy(guardando = false, formulario = null, mensaje = "Carga creada y asignada.")
+                        it.copy(
+                            guardando = false,
+                            formulario = null,
+                            mensaje =
+                                if (rutaLista) {
+                                    "Carga creada y asignada. Ruta calculada."
+                                } else {
+                                    "Carga creada y asignada. La ruta se calculara al iniciar el recorrido."
+                                },
+                        )
                     }
                     cargar()
                 } catch (e: ErrorDominio) {

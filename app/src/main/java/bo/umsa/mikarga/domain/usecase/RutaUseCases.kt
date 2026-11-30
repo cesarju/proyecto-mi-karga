@@ -53,6 +53,12 @@ class CalcularRutaUseCase
             val carga =
                 cargas.obtener(cargaId)
                     ?: throw ErrorDominio(CodigoError.NO_ENCONTRADO, "No se encontro la carga.")
+            // Si logistica ya guardo la ruta, el conductor la reutiliza: sus
+            // paradas tienen los IDs reales que esperan posiciones y entregas.
+            val guardada = rutas.obtener(cargaId)
+            if (guardada != null && guardada.paradas.isNotEmpty()) {
+                return guardada
+            }
             val tiendas =
                 pedidos
                     .listar()

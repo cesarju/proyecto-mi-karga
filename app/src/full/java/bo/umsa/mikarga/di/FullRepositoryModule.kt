@@ -2,7 +2,6 @@ package bo.umsa.mikarga.di
 
 import bo.umsa.mikarga.data.analytics.FirebaseAnaliticaEventos
 import bo.umsa.mikarga.data.fake.FakeNotificacionRepository
-import bo.umsa.mikarga.data.fake.FakeRutaRepository
 import bo.umsa.mikarga.data.fake.MotorRutasLocal
 import bo.umsa.mikarga.data.fake.NavegacionLocal
 import bo.umsa.mikarga.data.media.CompresorEvidenciasImpl
@@ -19,6 +18,7 @@ import bo.umsa.mikarga.data.repository.EstablecimientoRepositoryImpl
 import bo.umsa.mikarga.data.repository.IncidenciaRepositoryImpl
 import bo.umsa.mikarga.data.repository.PedidoRepositoryImpl
 import bo.umsa.mikarga.data.repository.ProductoRepositoryImpl
+import bo.umsa.mikarga.data.repository.RutaRepositoryImpl
 import bo.umsa.mikarga.data.repository.UserRepositoryImpl
 import bo.umsa.mikarga.data.repository.VehiculoRepositoryImpl
 import bo.umsa.mikarga.data.sync.SimulacionRepositoryReal
@@ -63,9 +63,9 @@ import javax.inject.Singleton
 /**
  * Enlaces del flavor full.
  *
- * Auth, usuarios, catalogos, pedidos, cargas, entregas, incidencias y notificaciones
- * usan servicios reales contra Supabase/FCM. Rutas y simulacion conservan las
- * implementaciones locales del prototipo.
+ * Auth, usuarios, catalogos, pedidos, cargas, rutas, entregas, incidencias y
+ * notificaciones usan servicios reales contra Supabase/FCM. El motor de rutas
+ * local queda como respaldo offline y la simulacion sigue siendo del prototipo.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -100,7 +100,7 @@ abstract class FullRepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun enlazarRutaRepository(impl: FakeRutaRepository): RutaRepository
+    abstract fun enlazarRutaRepository(impl: RutaRepositoryImpl): RutaRepository
 
     @Binds
     @Singleton

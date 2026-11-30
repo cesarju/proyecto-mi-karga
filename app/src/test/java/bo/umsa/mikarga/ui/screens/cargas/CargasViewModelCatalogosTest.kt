@@ -7,6 +7,7 @@ import bo.umsa.mikarga.domain.model.ErrorDominio
 import bo.umsa.mikarga.domain.model.EstadoPedido
 import bo.umsa.mikarga.domain.model.Pedido
 import bo.umsa.mikarga.domain.model.Usuario
+import bo.umsa.mikarga.domain.usecase.CalcularRutaUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarEstadoCargaUseCase
 import bo.umsa.mikarga.domain.usecase.CrearCargaUseCase
 import bo.umsa.mikarga.domain.usecase.ListarCargasUseCase
@@ -39,6 +40,7 @@ class CargasViewModelCatalogosTest {
     private val listarConductores = mockk<ListarConductoresUseCase>()
     private val crearCarga = mockk<CrearCargaUseCase>()
     private val cambiarEstado = mockk<CambiarEstadoCargaUseCase>()
+    private val calcularRuta = mockk<CalcularRutaUseCase>()
 
     @Test
     fun `un fallo al listar conductores no oculta los pedidos aprobados`() =
@@ -69,6 +71,7 @@ class CargasViewModelCatalogosTest {
                     listarConductores,
                     crearCarga,
                     cambiarEstado,
+                    calcularRuta,
                 )
 
             viewModel.inicializar()

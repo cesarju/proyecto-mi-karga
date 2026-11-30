@@ -4,6 +4,7 @@ import bo.umsa.mikarga.A1Fixtures
 import bo.umsa.mikarga.Fixtures
 import bo.umsa.mikarga.MainDispatcherRule
 import bo.umsa.mikarga.domain.model.EstadoCarga
+import bo.umsa.mikarga.domain.usecase.CalcularRutaUseCase
 import bo.umsa.mikarga.domain.usecase.CambiarEstadoCargaUseCase
 import bo.umsa.mikarga.domain.usecase.CrearCargaUseCase
 import bo.umsa.mikarga.domain.usecase.ListarCargasUseCase
@@ -39,6 +40,7 @@ class CargasViewModelTest {
     private val listarConductores = mockk<ListarConductoresUseCase>()
     private val crearCarga = mockk<CrearCargaUseCase>()
     private val cambiarEstado = mockk<CambiarEstadoCargaUseCase>()
+    private val calcularRuta = mockk<CalcularRutaUseCase>()
     private lateinit var viewModel: CargasViewModel
 
     private fun crearViewModel() =
@@ -51,6 +53,7 @@ class CargasViewModelTest {
             listarConductores,
             crearCarga,
             cambiarEstado,
+            calcularRuta,
         )
 
     @Test
@@ -92,6 +95,7 @@ class CargasViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             stubListados()
             coEvery { crearCarga(any(), any(), any()) } returns A1Fixtures.carga()
+            coEvery { calcularRuta(any()) } returns mockk()
 
             viewModel = crearViewModel()
             viewModel.inicializar()
@@ -111,7 +115,11 @@ class CargasViewModelTest {
                 )
             }
             assertNull(viewModel.estado.value.formulario)
-            assertEquals("Carga creada y asignada.", viewModel.estado.value.mensaje)
+            assertEquals(
+                "Carga creada y asignada. Ruta calculada.",
+                viewModel.estado.value.mensaje,
+            )
+            coVerify { calcularRuta(A1Fixtures.carga().id) }
         }
 
     @Test
