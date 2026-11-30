@@ -239,7 +239,9 @@ Deno.test("routes: un conductor ajeno no puede recalcular", async () => {
 });
 
 Deno.test("routes/geometry: devuelve puntos viales al dueno", async () => {
-    const handler = createRoutesHandler(crearDeps("driver"));
+    const deps = crearDeps("driver");
+    deps.geometry.source = () => "osrm_demo";
+    const handler = createRoutesHandler(deps);
     const response = await handler(get(`geometry?route_id=${ROUTE_ID}`));
     assertEquals(response.status, 200);
     const cuerpo = await response.json() as {
@@ -248,9 +250,11 @@ Deno.test("routes/geometry: devuelve puntos viales al dueno", async () => {
         encodedPolyline: string;
         distanceMeters: number;
         fallback: boolean;
+        source: string | null;
     };
     assertEquals(cuerpo.available, true);
     assertEquals(cuerpo.fallback, false);
+    assertEquals(cuerpo.source, "osrm_demo");
     assertEquals(cuerpo.points.length, 3);
     assertEquals(cuerpo.points[1], PUNTO_VIAL);
     assertEquals(cuerpo.encodedPolyline, "polilinea-vial");

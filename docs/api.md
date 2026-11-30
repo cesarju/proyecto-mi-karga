@@ -162,6 +162,7 @@ paradas ordenadas) calculada con Google Routes API v2. Roles: `driver` (dueno),
   "distanceMeters": 12400,
   "durationSeconds": 1800,
   "fallback": false,
+  "source": "osrm_demo",
   "diagnostico": null,
   "generatedAt": "2026-11-29T23:42:00.000Z"
 }
@@ -172,7 +173,11 @@ falla, la funcion responde `200` con `available: false`, `fallback: true` y
 `points` = planta + paradas. El campo `diagnostico` trae el motivo del rechazo
 de Google, sin incluir la clave. La app conserva esa linea recta como respaldo y
 guarda la geometria en Room para seguir funcionando sin red. La clave
-`GOOGLE_MAPS_SERVER_KEY` nunca se envia al cliente.
+`GOOGLE_MAPS_SERVER_KEY` nunca se envia al cliente. Cuando Google no responde,
+la funcion prueba OSRM (OpenStreetMap) antes de devolver la linea recta. El campo
+`source` indica `google_routes_v2`, `osrm_demo` o `null` segun el proveedor que
+entrego la geometria. OSRM es el respaldo del piloto; no sustituye un contrato de
+produccion.
 
 ## FASE B4: entregas, incidencias y evidencias
 

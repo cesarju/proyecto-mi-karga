@@ -223,6 +223,7 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
                 distanceMeters: calculada?.distanceMeters ?? 0,
                 durationSeconds: calculada?.durationSeconds ?? 0,
                 fallback: calculada === null,
+                source: calculada === null ? null : deps.geometry.source?.() ?? null,
                 diagnostico: calculada === null ? deps.geometry.diagnostico?.() ?? null : null,
                 generatedAt: new Date(deps.now()).toISOString(),
             });

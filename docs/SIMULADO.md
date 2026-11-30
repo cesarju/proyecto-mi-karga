@@ -28,7 +28,7 @@ servicios de produccion. El flavor `demo` inyecta repositorios falsos mediante H
 | Pedidos y cargas sembrados | `DemoDatos`/`FakeCargaRepository` | Consultas HTTP a Edge Functions con RLS por rol |
 | GPS continuo | Posicion del conductor interpolada por el simulador | Fused Location Provider con permisos y foreground service |
 | Trafico y sin conexion | Botones del simulador que inyectan eventos | API de trafico real y ConnectivityManager + reintentos |
-| Mapa y ruta en calles | Polilinea directa sobre el mapa; si `MAPS_API_KEY` esta vacio, fallback textual | Google Routes API v2 desde el backend (`routes/geometry`); la app guarda la polilinea en Room y usa linea recta solo como respaldo |
+| Mapa y ruta en calles | Polilinea directa sobre el mapa; si `MAPS_API_KEY` esta vacio, fallback textual | Google Routes API v2 desde el backend (`routes/geometry`), con respaldo OSRM/OpenStreetMap; la app guarda la polilinea en Room y usa linea recta solo como ultimo respaldo |
 | Camara y evidencia | Intent de camara + selector de imagen + imagen de ejemplo incluida | Subida a Supabase Storage con compresion y metadatos |
 | Firma | Lienzo Compose rasterizado en memoria | Firma como archivo firma almacenado en Storage |
 | Notificaciones push | Notificaciones locales del sistema + bandeja in-app | Implementacion FCM de `NotificationService` con tokens por usuario |

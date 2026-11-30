@@ -17,6 +17,8 @@ export interface GeometryProvider {
     ): Promise<RouteGeometry | null>;
     /** Motivo del ultimo fallback. Nunca incluye la clave de la API. */
     diagnostico?: () => string | null;
+    /** Origen de la geometria cuando la llamada tuvo exito. */
+    source?: () => string;
 }
 
 interface GoogleRoutesResponse {
@@ -44,6 +46,10 @@ export class GoogleRoutesGeometry implements GeometryProvider {
 
     diagnostico(): string | null {
         return this.ultimoDiagnostico;
+    }
+
+    source(): string {
+        return "google_routes_v2";
     }
 
     async compute(

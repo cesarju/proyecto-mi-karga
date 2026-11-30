@@ -8,9 +8,11 @@ import { createFirebaseTokenVerifier } from "../_shared/firebase.ts";
 import { CachedDistanceMatrix, MemoryDistanceCache } from "../_shared/distance-cache.ts";
 import { FallbackDistanceMatrix, HaversineDistanceMatrix } from "../_shared/distance-matrix.ts";
 import type { DistanceMatrix } from "../_shared/distance-matrix.ts";
+import { FallbackGeometry } from "../_shared/geometry-fallback.ts";
 import type { Coordinate } from "../_shared/geo.ts";
 import { GoogleDistanceMatrix } from "../_shared/google-distance-matrix.ts";
 import { GoogleRoutesGeometry } from "../_shared/google-routes.ts";
+import { OsrmGeometry } from "../_shared/osrm-routes.ts";
 import { createRouteResolver } from "../_shared/route-resolution.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 import { createRoutesHandler } from "./handler.ts";
@@ -29,7 +31,10 @@ const matrizBase: DistanceMatrix = new FallbackDistanceMatrix(
     new HaversineDistanceMatrix(25),
 );
 const matriz = new CachedDistanceMatrix(matrizBase, new MemoryDistanceCache());
-const geometria = new GoogleRoutesGeometry(claveGoogle);
+const geometria = new FallbackGeometry([
+    new GoogleRoutesGeometry(claveGoogle),
+    new OsrmGeometry(),
+]);
 const resolverRuta = createRouteResolver(client);
 const internalSecret = Deno.env.get("MIKARGA_INTERNAL_SECRET");
 
