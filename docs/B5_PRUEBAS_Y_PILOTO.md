@@ -139,7 +139,8 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | H-01 | Alta | La Edge Function `dashboard` no respondía `OPTIONS` ni devolvía `Access-Control-Allow-Origin`; el login web fallaba por CORS | Supabase `qumihxpcrzmssddfkyke`, dashboard local | Preflight 405 antes del fix; 204 + ACAO después; login web OK | **Resuelto** con deploy de `ad722ca` y P-01 ejecutado | Pendiente de asignar |
 | H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS`; además no aparecen en `public.users` | Firebase Auth real / `admin-users list` | Respuestas en §6; `admin-users list` devuelve 5 usuarios sin estos `username` | **Descartados por decisión del piloto**; R2/R3 quedan pendientes de conductor | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
-| H-04 | Media | No hay CLI de Supabase autenticada, token de acceso ni remote de Git en este entorno; impide redesplegar `dashboard` y ejecutar CI real | Entorno local | `Get-Command supabase` sin resultado; `git remote -v` vacío | Bloqueante para cierre | Pendiente de asignar |
+| H-04 | Media | La CLI `supabase` no estaba en el `PATH` y no hay remote de Git; el deploy se resolvió con `npx -y supabase` | Entorno local | Deploy de `dashboard` confirmado; `git remote -v` vacío | Parcial: deploy OK; CI real sigue bloqueada | Pendiente de asignar |
+| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas` en repositorio/remote; `docs/SIMULADO.md` prevé Directions solo para modo full | Pendiente de decisión / implementación | Pendiente de asignar |
 
 Firma del piloto: **Pendiente de ejecución**.
 Fecha de cierre: **Pendiente de ejecución**.
@@ -241,3 +242,27 @@ Con sesión de `logistica` en `http://127.0.0.1:5173`:
 - **Exportar CSV** descargó
   `reporte-conductores_2026-10-31_2026-11-30.csv` (175 bytes) con la misma fila
   y los mismos totales visibles en la tabla. P-20 queda **Ejecutado**.
+
+### 6.6 Trazado del mapa en la app (H-05)
+
+El usuario del piloto reportó que el recorrido aparece como una línea recta
+hacia la tienda, sin calles ni desvíos. Revisión del código:
+
+- `RutaRepositoryImpl.aDominio()` y `RutaCacheDto.aDominio()` construyen
+  `trazado = planta + paradas`.
+- `RemoteRoutingServiceImpl.aDominio()` hace lo mismo a partir de las paradas
+  devueltas por el backend.
+- `MapaRuta.kt` dibuja `ruta.trazado` con `Polyline`; no hay consumo de
+  Directions/Routes API en el flavor `full`.
+- `docs/SIMULADO.md` describe la polilinea directa como comportamiento del
+  modo `demo` y deja Directions/Distance Matrix para el modo real.
+
+Prueba de las claves disponibles sin imprimir secretos:
+
+- Directions API legada con `MAPS_API_KEY`: HTTP 200, `REQUEST_DENIED`,
+  `LegacyApiNotActivatedMapError`.
+- Routes API v2 con `MAPS_API_KEY`: HTTP 403, `Permission denied on the
+  service`.
+
+Por tanto no es un fallo de render del mapa: falta la fuente de geometría vial.
+H-05 queda **Pendiente de decisión/implementación**.
