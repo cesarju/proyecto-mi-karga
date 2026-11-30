@@ -263,7 +263,13 @@ Prueba de las claves disponibles sin imprimir secretos:
   `LegacyApiNotActivatedMapError`.
 - Routes API v2 con `MAPS_API_KEY`: HTTP 403, `Permission denied on the
   service`.
+- Routes API v2 con `FIREBASE_API_KEY`: HTTP 403, `Permission denied on the
+  service`.
+- Geocoding API con ambas claves: HTTP 200, `REQUEST_DENIED`, `This API is not
+  activated on your API project`.
 
+La última prueba indica que el problema no es solo Routes API: Google dice que
+los servicios de Maps no están activados para el proyecto que posee esas claves.
 Por tanto no es un fallo de render del mapa: falta la fuente de geometría vial.
 
 Se implementó `GET /routes/geometry` en la Edge Function `routes`: usa
@@ -278,7 +284,16 @@ a `GET /routes/geometry?route_id=car-1795993063749-2`, con token de `logistica`,
 devolvió HTTP 200 pero `available=false`, `fallback=true` y solo dos puntos
 (planta y tienda). Por tanto Google sigue denegando Routes API v2.
 
-Falta habilitar Routes API v2 en el proyecto `mikarga-36e1e` (y permitirla en la
-clave si tiene restricciones), repetir la llamada y confirmar en el dispositivo
-que el mapa ya no dibuja la línea recta. H-05 queda **Desplegada; pendiente de
-habilitación de Google y verificación en dispositivo**.
+Tras confirmar el usuario que Routes API estaba habilitada, se repitió la
+comprobación y Google sigue devolviendo 403. Falta revisar en la consola de
+Google, para el proyecto que realmente posee las claves:
+
+1. que el selector de proyecto sea `mikarga-36e1e`;
+2. que la facturación esté vinculada y vigente;
+3. que Routes API aparezca como **Manage/Enabled**, no solo **Enable**;
+4. que la clave de servidor (`GOOGLE_MAPS_SERVER_KEY`) tenga Routes API entre
+   las APIs permitidas.
+
+Después se repetirá la llamada y se confirmará en el dispositivo que el mapa ya
+no dibuja la línea recta. H-05 queda **Desplegada; pendiente de habilitación de
+Google y verificación en dispositivo**.
