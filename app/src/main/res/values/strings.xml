@@ -74,4 +74,6 @@
     <string name="panel_driver_desc">Consulta tu carga, tu ruta y registra entregas e incidencias.</string>
     <string name="panel_store">Mi tienda</string>
     <string name="panel_store_desc">Revisa tus pedidos y confirma la recepcion de la mercaderia.</string>
+    <string name="tema_cambiar_a_oscuro">Cambiar a tema oscuro</string>
+    <string name="tema_cambiar_a_claro">Cambiar a tema claro</string>
 </resources>

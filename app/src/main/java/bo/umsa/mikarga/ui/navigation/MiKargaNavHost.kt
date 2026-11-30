@@ -1,5 +1,6 @@
 package bo.umsa.mikarga.ui.navigation
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import bo.umsa.mikarga.ui.screens.session.EstadoSesion
 import bo.umsa.mikarga.ui.screens.session.SessionViewModel
 import bo.umsa.mikarga.ui.screens.splash.SplashScreen
 import bo.umsa.mikarga.ui.screens.supervision.SupervisionScreen
+import bo.umsa.mikarga.ui.screens.tema.TemaViewModel
 import bo.umsa.mikarga.ui.screens.vehiculos.VehiculosScreen
 
 /**
@@ -85,6 +87,9 @@ private fun AppNavHost(
 ) {
     val navController = rememberNavController()
     val rol = sesion.usuario.rol
+    val temaViewModel: TemaViewModel = hiltViewModel()
+    val modoTema by temaViewModel.modo.collectAsStateWithLifecycle()
+    val sistemaOscuro = isSystemInDarkTheme()
 
     NavHost(
         navController = navController,
@@ -94,6 +99,8 @@ private fun AppNavHost(
             RoleHomeScreen(
                 sesion = sesion,
                 alCerrarSesion = alCerrarSesion,
+                modoOscuro = modoTema.esOscuro(sistemaOscuro),
+                alAlternarTema = { temaViewModel.alternar(sistemaOscuro) },
                 alAbrirSeccion = { seccion ->
                     val ruta = rutaDe(seccion)
                     if (ruta != null && PermisosRol.tieneSeccion(rol, seccion)) {

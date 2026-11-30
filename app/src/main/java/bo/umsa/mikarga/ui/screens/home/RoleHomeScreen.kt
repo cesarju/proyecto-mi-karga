@@ -14,9 +14,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Menu
@@ -54,9 +56,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import bo.umsa.mikarga.R
 import bo.umsa.mikarga.domain.model.PermisosRol
 import bo.umsa.mikarga.domain.model.Rol
 import bo.umsa.mikarga.domain.model.SeccionMenu
@@ -79,6 +83,8 @@ fun RoleHomeScreen(
     sesion: Sesion,
     alCerrarSesion: () -> Unit,
     alAbrirSeccion: (SeccionMenu) -> Unit,
+    modoOscuro: Boolean = false,
+    alAlternarTema: () -> Unit = {},
 ) {
     val secciones = remember(sesion.usuario.rol) { PermisosRol.secciones(sesion.usuario.rol) }
     var seleccionNombre by rememberSaveable { mutableStateOf(SeccionMenu.INICIO.name) }
@@ -142,6 +148,15 @@ fun RoleHomeScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = alAlternarTema) {
+                            Icon(
+                                imageVector = if (modoOscuro) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                contentDescription =
+                                    stringResource(
+                                        if (modoOscuro) R.string.tema_cambiar_a_claro else R.string.tema_cambiar_a_oscuro,
+                                    ),
+                            )
+                        }
                         IconButton(onClick = alCerrarSesion) {
                             Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesion")
                         }
