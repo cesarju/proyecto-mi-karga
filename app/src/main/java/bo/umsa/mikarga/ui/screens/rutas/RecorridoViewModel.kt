@@ -13,6 +13,7 @@ import bo.umsa.mikarga.domain.model.ParadaRuta
 import bo.umsa.mikarga.domain.model.ParametrosRuta
 import bo.umsa.mikarga.domain.model.ResultadoRecalculo
 import bo.umsa.mikarga.domain.model.Ruta
+import bo.umsa.mikarga.domain.reglas.GeometriaRutas
 import bo.umsa.mikarga.domain.reglas.InterpoladorRuta
 import bo.umsa.mikarga.domain.repository.SimulacionRepository
 import bo.umsa.mikarga.domain.service.NavegacionService
@@ -79,7 +80,7 @@ data class RecorridoUiState(
             val rutaActual = ruta ?: return emptyList()
             val actual = posicion ?: return emptyList()
             val destino = siguiente?.coordenada ?: return emptyList()
-            return listOf(actual, destino)
+            return GeometriaRutas.subtrazado(actual, destino, rutaActual.trazado)
         }
 }
 

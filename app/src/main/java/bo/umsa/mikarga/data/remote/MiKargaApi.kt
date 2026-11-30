@@ -35,6 +35,7 @@ import bo.umsa.mikarga.data.remote.dto.StoreConfirmRequestDto
 import bo.umsa.mikarga.data.remote.dto.SupervisionDto
 import bo.umsa.mikarga.data.remote.dto.TiendaDto
 import bo.umsa.mikarga.data.remote.dto.TiendaIdDto
+import bo.umsa.mikarga.data.remote.dto.TrazadoRutaDto
 import bo.umsa.mikarga.data.remote.dto.UsuarioDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoDto
 import bo.umsa.mikarga.data.remote.dto.VehiculoEscrituraDto
@@ -311,6 +312,11 @@ interface MiKargaApi {
     suspend fun alternativasRuta(
         @Query("route_id") routeId: String,
     ): RutaRemoteDto
+
+    @GET("functions/v1/routes/geometry")
+    suspend fun trazadoRuta(
+        @Query("route_id") routeId: String,
+    ): TrazadoRutaDto
 
     // --- FASE B4: entregas offline-first, evidencias y push -----------------
     @POST("functions/v1/deliveries/sync")

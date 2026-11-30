@@ -48,7 +48,12 @@ class RutaRepositoryImpl
     ) : RutaRepository {
         override suspend fun obtener(cargaId: String): Ruta? =
             try {
-                val remota = api.listarRutas(externalId = cargaId.comoFiltro()).firstOrNull()?.aDominio()
+                val remota =
+                    api
+                        .listarRutas(externalId = cargaId.comoFiltro())
+                        .firstOrNull()
+                        ?.aDominio()
+                        ?.let { conTrazado(it) }
                 remota?.let { guardarCache(it) }
                 remota ?: leerCache(cargaId)
             } catch (_: IOException) {
@@ -64,12 +69,13 @@ class RutaRepositoryImpl
                 // Los IDs locales del motor (`rut-<uuid>`) no son UUID de la
                 // base: para ellos se consulta por external_id y se evita un
                 // HTTP 400 del filtro de columna UUID.
-                val remota =
+                val base =
                     if (esUuid(id)) {
                         api.listarRutas(id = id.comoFiltro()).firstOrNull()?.aDominio()
                     } else {
                         api.listarRutas(externalId = id.comoFiltro()).firstOrNull()?.aDominio()
                     }
+                val remota = base?.let { conTrazado(it) }
                 remota?.let { guardarCache(it) }
                 remota ?: leerCache(id)
             } catch (_: IOException) {
@@ -189,6 +195,7 @@ class RutaRepositoryImpl
                 api
                     .listarRutas()
                     .map { it.aDominio() }
+                    .map { conTrazado(it) }
                     .filter { it.activa }
                     .sortedByDescending { it.actualizadaEnEpochSegundos }
             } catch (e: HttpException) {
@@ -204,6 +211,7 @@ class RutaRepositoryImpl
                 api
                     .listarRutas()
                     .map { it.aDominio() }
+                    .map { conTrazado(it) }
                     .filter { it.conductorId == conductorId }
             } catch (e: HttpException) {
                 throw SupabaseErrores.mapear(e, json)
@@ -220,6 +228,26 @@ class RutaRepositoryImpl
             val dto = ruta.aCache()
             cache.guardarItem(B2CacheStore.TIPO_RUTAS, ruta.cargaId, RutaCacheDto.serializer(), dto)
             cache.guardarItem(B2CacheStore.TIPO_RUTAS, ruta.id, RutaCacheDto.serializer(), dto)
+        }
+
+        /**
+         * Sustituye la linea recta por la geometria vial calculada en el backend.
+         * Si la API no esta habilitada o falla, la ruta conserva su trazado base.
+         */
+        private suspend fun conTrazado(ruta: Ruta): Ruta {
+            if (ruta.paradas.isEmpty()) return ruta
+            val identificador = if (esUuid(ruta.id)) ruta.id else ruta.cargaId
+            return try {
+                val respuesta = api.trazadoRuta(identificador)
+                if (!respuesta.disponible || respuesta.puntos.size < 2) return ruta
+                ruta.copy(trazado = respuesta.puntos.map { Coordenada(it.lat, it.lng) })
+            } catch (_: IOException) {
+                ruta
+            } catch (_: SerializationException) {
+                ruta
+            } catch (_: HttpException) {
+                ruta
+            }
         }
 
         private fun RutaFilaDto.aDominio(): Ruta {
@@ -313,6 +341,10 @@ class RutaRepositoryImpl
                             etaMinutosAcumulado = parada.etaMinutosAcumulado,
                         )
                     },
+                trazado =
+                    trazado.map { punto ->
+                        PuntoCacheDto(latitud = punto.latitud, longitud = punto.longitud)
+                    },
                 distanciaTotalKm = distanciaTotalKm,
                 etaTotalMinutos = etaTotalMinutos,
                 actualizadaEnEpochSegundos = actualizadaEnEpochSegundos,
@@ -343,7 +375,12 @@ class RutaRepositoryImpl
                     },
                 distanciaTotalKm = distanciaTotalKm,
                 etaTotalMinutos = etaTotalMinutos,
-                trazado = listOf(planta) + paradas.map { Coordenada(it.latitud, it.longitud) },
+                trazado =
+                    if (trazado.isEmpty()) {
+                        listOf(planta) + paradas.map { Coordenada(it.latitud, it.longitud) }
+                    } else {
+                        trazado.map { Coordenada(it.latitud, it.longitud) }
+                    },
                 actualizadaEnEpochSegundos = actualizadaEnEpochSegundos,
                 version = version,
             )
@@ -359,10 +396,18 @@ private data class RutaCacheDto(
     @SerialName("latitud_planta") val latitudPlanta: Double,
     @SerialName("longitud_planta") val longitudPlanta: Double,
     @SerialName("paradas") val paradas: List<ParadaCacheDto>,
+    @SerialName("trazado") val trazado: List<PuntoCacheDto> = emptyList(),
     @SerialName("distancia_total_km") val distanciaTotalKm: Double,
     @SerialName("eta_total_minutos") val etaTotalMinutos: Int,
     @SerialName("actualizada_en") val actualizadaEnEpochSegundos: Long,
     @SerialName("version") val version: Int,
+)
+
+/** Punto del trazado vial guardado en Room para funcionar sin red. */
+@Serializable
+private data class PuntoCacheDto(
+    @SerialName("latitud") val latitud: Double,
+    @SerialName("longitud") val longitud: Double,
 )
 
 @Serializable

@@ -40,6 +40,7 @@ class RutaRepositoryImplTest {
     fun `lee la ruta persistida despues de reiniciar la app`() =
         runTest {
             servidor.enqueue(json(RUTA_REMOTA_JSON))
+            servidor.enqueue(json(TRAZADO_REMOTO_JSON))
             val repositorio = repositorio(LOGISTICS)
 
             val ruta = repositorio.obtener(CARGA_ID)
@@ -51,6 +52,7 @@ class RutaRepositoryImplTest {
             assertEquals("PARADA-ID", ruta?.paradas?.first()?.id)
             assertEquals("TIENDA-EXTERNA", ruta?.paradas?.first()?.establecimientoId)
             assertEquals(EstadoParada.PENDIENTE, ruta?.paradas?.first()?.estado)
+            assertEquals(3, ruta?.trazado?.size)
             assertTrue(
                 servidor
                     .takeRequest()
@@ -61,9 +63,25 @@ class RutaRepositoryImplTest {
         }
 
     @Test
+    fun `la geometria vial se conserva en la cache sin red`() =
+        runTest {
+            servidor.enqueue(json(RUTA_REMOTA_JSON))
+            servidor.enqueue(json(TRAZADO_REMOTO_JSON))
+            val repositorio = repositorio(LOGISTICS)
+
+            val remota = repositorio.obtener(CARGA_ID)
+            servidor.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+            val cacheada = repositorio.obtener(CARGA_ID)
+
+            assertEquals(3, remota?.trazado?.size)
+            assertEquals(remota?.trazado, cacheada?.trazado)
+        }
+
+    @Test
     fun `un id local no uuid se consulta por external_id`() =
         runTest {
             servidor.enqueue(json(RUTA_REMOTA_JSON))
+            servidor.enqueue(json(TRAZADO_REMOTO_JSON))
             val repositorio = repositorio(LOGISTICS)
 
             val ruta = repositorio.obtenerPorId("rut-local")
@@ -74,6 +92,18 @@ class RutaRepositoryImplTest {
             assertFalse(
                 rutaSolicitada.contains("?id=eq.") || rutaSolicitada.contains("&id=eq."),
             )
+        }
+
+    @Test
+    fun `sin geometria disponible conserva el trazado base`() =
+        runTest {
+            servidor.enqueue(json(RUTA_REMOTA_JSON))
+            servidor.enqueue(MockResponse().setResponseCode(403).setBody("{\"message\":\"denegado\"}"))
+            val repositorio = repositorio(LOGISTICS)
+
+            val ruta = repositorio.obtener(CARGA_ID)
+
+            assertEquals(2, ruta?.trazado?.size)
         }
 
     @Test
@@ -236,6 +266,20 @@ class RutaRepositoryImplTest {
                 "stores":{"external_id":"TIENDA-EXTERNA","name":"Tienda Sopocachi","address":"Av. 20 de Octubre","lat":-16.5085,"lng":-68.129}
               }]
             }]
+            """
+
+        const val TRAZADO_REMOTO_JSON =
+            """
+            {
+              "available": true,
+              "fallback": false,
+              "encodedPolyline": "polilinea-vial",
+              "points": [
+                {"lat": -16.4897, "lng": -68.1193},
+                {"lat": -16.498, "lng": -68.1225},
+                {"lat": -16.5085, "lng": -68.129}
+              ]
+            }
             """
 
         const val RUTA_CREADA_JSON =

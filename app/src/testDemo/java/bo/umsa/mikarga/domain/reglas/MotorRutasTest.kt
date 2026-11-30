@@ -48,6 +48,28 @@ class MotorRutasTest {
     }
 
     @Test
+    fun `el trazado hacia la siguiente parada sigue las calles del recorrido`() {
+        val origen = Coordenada(0.0, 0.0)
+        val esquina = Coordenada(0.0, 0.5)
+        val destino = Coordenada(0.0, 1.0)
+        val trazado = listOf(origen, esquina, destino)
+
+        val subtrazado = GeometriaRutas.subtrazado(origen, destino, trazado)
+
+        assertEquals(listOf(origen, esquina, destino), subtrazado)
+    }
+
+    @Test
+    fun `sin geometria vial el trazado hacia la parada es directo`() {
+        val origen = Coordenada(0.0, 0.0)
+        val destino = Coordenada(0.0, 1.0)
+
+        val subtrazado = GeometriaRutas.subtrazado(origen, destino, listOf(origen, destino))
+
+        assertEquals(listOf(origen, destino), subtrazado)
+    }
+
+    @Test
     fun `el ETA respeta la velocidad urbana configurable`() {
         val lento = motor.calcular(A2Fixtures.planta, A2Fixtures.solicitudes, 25.0)
         val rapido = motor.calcular(A2Fixtures.planta, A2Fixtures.solicitudes, 50.0)

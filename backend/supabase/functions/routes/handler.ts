@@ -3,6 +3,7 @@
  *   POST /routes/optimize      -> orden de visita y ETA (una parada por tienda)
  *   POST /routes/recalculate   -> solo cambio relevante; reordena pendientes
  *   GET  /routes/alternatives  -> alternativas e indicador traffic_unavailable
+ *   GET  /routes/geometry      -> polilinea vial con fallback a linea recta
  */
 
 import { authorizeRoles } from "../_shared/auth-roles.ts";
@@ -10,6 +11,7 @@ import type { AccountLookup, TokenVerifier } from "../_shared/auth.ts";
 import { detectRelevantChange } from "../_shared/change-detector.ts";
 import type { DistanceMatrix } from "../_shared/distance-matrix.ts";
 import type { Coordinate } from "../_shared/geo.ts";
+import type { GeometryProvider } from "../_shared/google-routes.ts";
 import {
     errorResponse,
     isSecureRequest,
@@ -34,6 +36,8 @@ export interface RoutesDeps {
     verifyToken: TokenVerifier;
     lookupAccount: AccountLookup;
     matrix: DistanceMatrix;
+    /** Geometria vial; si falla, el endpoint devuelve la linea recta. */
+    geometry: GeometryProvider;
     /** Acepta UUID o external_id de ruta/carga. */
     getRoute: (identificador: string) => Promise<RouteData | null>;
     isRouteOwner: (identificador: string, uid: string) => Promise<boolean>;
@@ -134,10 +138,11 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
         const esOptimize = ruta.endsWith("/routes/optimize");
         const esRecalculate = ruta.endsWith("/routes/recalculate");
         const esAlternatives = ruta.endsWith("/routes/alternatives");
-        if (!esOptimize && !esRecalculate && !esAlternatives) {
+        const esGeometry = ruta.endsWith("/routes/geometry");
+        if (!esOptimize && !esRecalculate && !esAlternatives && !esGeometry) {
             return errorResponse(404, "not_found", "Endpoint no encontrado.");
         }
-        const metodo = esAlternatives ? "GET" : "POST";
+        const metodo = esAlternatives || esGeometry ? "GET" : "POST";
         if (request.method !== metodo) {
             return methodNotAllowed([metodo]);
         }
@@ -182,11 +187,11 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
             return jsonResponse(200, serializarPlan(plan, horaSalida));
         }
 
-        const cuerpo = esAlternatives ? null : await readJsonObject(request);
-        if (!esAlternatives && cuerpo === null) {
+        const cuerpo = esAlternatives || esGeometry ? null : await readJsonObject(request);
+        if (!esAlternatives && !esGeometry && cuerpo === null) {
             return errorResponse(400, "invalid_body", "El cuerpo debe ser un objeto JSON.");
         }
-        const routeId = esAlternatives
+        const routeId = esAlternatives || esGeometry
             ? asTrimmedString(new URL(request.url).searchParams.get("route_id"))
             : asTrimmedString(cuerpo?.["route_id"] ?? cuerpo?.["routeId"]);
         if (routeId === null || routeId.length === 0) {
@@ -205,6 +210,21 @@ export function createRoutesHandler(deps: RoutesDeps): (request: Request) => Pro
             if (!dueno) {
                 return errorResponse(403, "forbidden", "El conductor no es dueno de la ruta.");
             }
+        }
+
+        if (esGeometry) {
+            const destinos = rutaGuardada.stops.map((parada) => parada.coordinate);
+            const calculada = await deps.geometry.compute(rutaGuardada.plant, destinos);
+            const puntos = calculada?.points ?? [rutaGuardada.plant, ...destinos];
+            return jsonResponse(200, {
+                available: calculada !== null,
+                points: puntos.map((punto) => ({ lat: punto.lat, lng: punto.lng })),
+                encodedPolyline: calculada?.encodedPolyline ?? "",
+                distanceMeters: calculada?.distanceMeters ?? 0,
+                durationSeconds: calculada?.durationSeconds ?? 0,
+                fallback: calculada === null,
+                generatedAt: new Date(deps.now()).toISOString(),
+            });
         }
 
         if (esAlternatives) {

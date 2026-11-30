@@ -45,6 +45,15 @@ data class ParadaTiendaFilaDto(
     @SerialName("lng") val longitud: Double = 0.0,
 )
 
+/** Geometria vial devuelta por `routes/geometry`, con fallback a linea recta. */
+@Serializable
+data class TrazadoRutaDto(
+    @SerialName("available") val disponible: Boolean = false,
+    @SerialName("points") val puntos: List<CoordenadaDto> = emptyList(),
+    @SerialName("encodedPolyline") val polilinea: String = "",
+    @SerialName("fallback") val esFallback: Boolean = true,
+)
+
 /** Par store UUID / external_id para resolver las paradas antes de escribir. */
 @Serializable
 data class TiendaIdDto(

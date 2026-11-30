@@ -148,6 +148,30 @@ primera parada mas cercana). Roles: `driver` (dueno), `logistics`, `admin`.
 `trafficUnavailable: true` significa que Google no entrego `duration_in_traffic`
 y se uso la matriz Haversine de respaldo.
 
+## GET /routes/geometry
+
+`?route_id=<uuid|external_id>`. Devuelve la polilinea vial de la ruta (planta +
+paradas ordenadas) calculada con Google Routes API v2. Roles: `driver` (dueno),
+`logistics`, `admin`.
+
+```json
+{
+  "available": true,
+  "points": [{ "lat": -16.4897, "lng": -68.1193 }],
+  "encodedPolyline": "...",
+  "distanceMeters": 12400,
+  "durationSeconds": 1800,
+  "fallback": false,
+  "generatedAt": "2026-11-29T23:42:00.000Z"
+}
+```
+
+Si Routes API v2 no esta habilitada, la clave no tiene permiso o la llamada
+falla, la funcion responde `200` con `available: false`, `fallback: true` y
+`points` = planta + paradas. La app conserva esa linea recta como respaldo y
+guarda la geometria en Room para seguir funcionando sin red. La clave
+`GOOGLE_MAPS_SERVER_KEY` nunca se envia al cliente.
+
 ## FASE B4: entregas, incidencias y evidencias
 
 Todas las rutas B4 validan el ID token de Firebase y el rol contra `public.users`.

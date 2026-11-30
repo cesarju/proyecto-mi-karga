@@ -8,6 +8,7 @@ import type { PlannedStop } from "../_shared/route-planner.ts";
 const ROUTE_ID = "70000000-0000-4000-8000-000000000031";
 const UID = "uid_driver_001";
 const PLANTA = { lat: -16.4897, lng: -68.1193 };
+const PUNTO_VIAL = { lat: -16.495, lng: -68.122 };
 
 const RUTA: RouteData = {
     id: ROUTE_ID,
@@ -63,6 +64,14 @@ function crearDeps(
         verifyToken: async (token) => (token === "token" ? { uid: UID, email: null } : null),
         lookupAccount: async () => ({ role, active: true }),
         matrix: new HaversineDistanceMatrix(25),
+        geometry: {
+            compute: async () => ({
+                points: [PLANTA, PUNTO_VIAL, RUTA.stops[0]!.coordinate],
+                encodedPolyline: "polilinea-vial",
+                distanceMeters: 2500,
+                durationSeconds: 420,
+            }),
+        },
         getRoute: async () => RUTA,
         isRouteOwner: async () => true,
         saveRecalculation: async (routeId, version, stops, _totalKm, reason, calcMs) => {
@@ -226,5 +235,50 @@ Deno.test("routes: un conductor ajeno no puede recalcular", async () => {
     const response = await handler(
         post("recalculate", { route_id: ROUTE_ID, position: RUTA.stops[1]!.coordinate }),
     );
+    assertEquals(response.status, 403);
+});
+
+Deno.test("routes/geometry: devuelve puntos viales al dueno", async () => {
+    const handler = createRoutesHandler(crearDeps("driver"));
+    const response = await handler(get(`geometry?route_id=${ROUTE_ID}`));
+    assertEquals(response.status, 200);
+    const cuerpo = await response.json() as {
+        available: boolean;
+        points: Array<{ lat: number; lng: number }>;
+        encodedPolyline: string;
+        distanceMeters: number;
+        fallback: boolean;
+    };
+    assertEquals(cuerpo.available, true);
+    assertEquals(cuerpo.fallback, false);
+    assertEquals(cuerpo.points.length, 3);
+    assertEquals(cuerpo.points[1], PUNTO_VIAL);
+    assertEquals(cuerpo.encodedPolyline, "polilinea-vial");
+    assertEquals(cuerpo.distanceMeters, 2500);
+});
+
+Deno.test("routes/geometry: sin geometria usa planta y paradas", async () => {
+    const handler = createRoutesHandler({
+        ...crearDeps("driver"),
+        geometry: { compute: async () => null },
+    });
+    const response = await handler(get(`geometry?route_id=${ROUTE_ID}`));
+    assertEquals(response.status, 200);
+    const cuerpo = await response.json() as {
+        available: boolean;
+        fallback: boolean;
+        points: Array<{ lat: number; lng: number }>;
+    };
+    assertEquals(cuerpo.available, false);
+    assertEquals(cuerpo.fallback, true);
+    assertEquals(cuerpo.points.length, RUTA.stops.length + 1);
+});
+
+Deno.test("routes/geometry: un conductor ajeno no puede consultar", async () => {
+    const handler = createRoutesHandler({
+        ...crearDeps("driver"),
+        isRouteOwner: async () => false,
+    });
+    const response = await handler(get(`geometry?route_id=${ROUTE_ID}`));
     assertEquals(response.status, 403);
 });

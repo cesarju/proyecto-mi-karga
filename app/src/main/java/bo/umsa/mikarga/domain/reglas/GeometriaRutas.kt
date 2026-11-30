@@ -41,6 +41,33 @@ object GeometriaRutas {
         return menor
     }
 
+    /**
+     * Parte del trazado vial entre la posicion actual y la siguiente parada.
+     * Si el trazado es solo una linea recta, devuelve origen y destino.
+     */
+    fun subtrazado(
+        origen: Coordenada,
+        destino: Coordenada,
+        trazado: List<Coordenada>,
+    ): List<Coordenada> {
+        if (trazado.size < 3) return listOf(origen, destino)
+        val indiceOrigen = indiceMasCercano(origen, trazado)
+        val indiceDestino = indiceMasCercano(destino, trazado)
+        if (indiceDestino <= indiceOrigen) return listOf(origen, destino)
+        val resultado = mutableListOf(origen)
+        resultado.addAll(trazado.subList(indiceOrigen + 1, indiceDestino + 1))
+        if (resultado.last() != destino) resultado.add(destino)
+        return resultado
+    }
+
+    private fun indiceMasCercano(
+        punto: Coordenada,
+        trazado: List<Coordenada>,
+    ): Int =
+        trazado.indices.minByOrNull { indice ->
+            distanciaMetros(punto, trazado[indice])
+        } ?: 0
+
     private fun distanciaASegmento(
         punto: Coordenada,
         inicio: Coordenada,
