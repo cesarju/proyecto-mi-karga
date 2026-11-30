@@ -1,9 +1,10 @@
 # FASE B5 - Pruebas y piloto
 
-**Estado: verificación local ejecutada; piloto pendiente.** Este documento
-registra los resultados ejecutados en local. Las casillas que requieren entorno
-real (CI, dispositivo, credenciales o pilotaje) permanecen en **Pendiente de
-ejecución** y no se marcan como correctas solo por estar implementadas en el
+**Estado: verificación local ejecutada; piloto parcial con evidencia real.**
+Este documento registra los resultados ejecutados en local y contra el entorno
+real de Supabase/Firebase. Las casillas que requieren CI, redespliegue,
+credenciales faltantes o pilotaje permanecen en **Pendiente de ejecución** o
+**Parcial**; no se marcan como correctas solo por estar implementadas en el
 código.
 
 Alcance: cierre de B5 (dashboard web, Edge Functions `dashboard`/`health`, RPCs
@@ -21,17 +22,19 @@ ya está completado.
 | T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 %, full 80.53 %; ambas verificaciones obligatorias pasaron |
 | T-06 | Build release con R8 | `.\gradlew.bat assembleFullRelease` con keystore de CI | CI (secretos) | Parcial | R8/shrink ejecutados; `app-full-release-unsigned.apk` generado. Firma real pendiente de secretos |
 | T-07 | Dashboard | `npm ci && npm run typecheck && npm run lint && npm run format:check && npm run test -- --run && npm run build` | Local / job `dashboard` | Ejecutado localmente | 54/54 tests, sin `any`, build OK; cobertura informativa 80.52 % statements |
-| T-08 | Edge Functions (Deno) | `deno fmt --check && deno lint && deno test && deno check dashboard/index.ts health/index.ts` | Local / job `backend` | Ejecutado localmente | 83/83 tests, 0 fallos; fmt/lint/check OK |
+| T-08 | Edge Functions (Deno) | `deno fmt --check && deno lint && deno test && deno check dashboard/index.ts health/index.ts` | Local / job `backend` | Ejecutado localmente | 98/98 tests, 0 fallos; fmt/lint/check OK (Deno 2.9.6) |
 | T-09 | SQL y RLS | `supabase db reset && supabase test db` (o `./supabase/dev/run_local_checks.ps1`) | Local supabase | Parcial | Harness SQL local: 157 PASS, migraciones/seed/pruebas aplicados. `supabase db reset` pendiente (CLI no instalada; CI la ejecuta) |
 | T-10 | CI completa | Jobs `android`, `backend`, `dashboard` e `instrumented`; distribucion de `fullRelease` en `develop` | GitHub Actions | Pendiente de ejecución | — |
 | T-11 | CD backend | `cd-backend.yml` en `main` con aprobacion manual de `production` | GitHub Actions | Pendiente de ejecución | — |
 | T-12 | Health monitor | `health.yml`: cron 10 min, timeout 3 s, cuerpo ISO 8601 | Staging / produccion | Pendiente de ejecución | — |
 | T-13 | Smoke App Distribution | Instalar build del grupo de testers y completar login + ruta + entrega | Dispositivo piloto | Pendiente de ejecución | — |
 
-Fecha de verificación local: **2026-11-28**.
+Fecha de verificación local: **2026-11-28**; verificaciones API/piloto:
+**2026-11-29**.
 Responsable del piloto: **Pendiente de asignar**.
-Resultado global: verificación local **OK**; CI, pruebas instrumentadas y
-piloto **Pendiente de ejecución**.
+Resultado global: verificación local **OK**; P-01/P-02/P-23 **Parciales** y
+P-21 **Ejecutado** (ver §6). CI, pruebas instrumentadas y cierre del piloto
+**Pendientes de ejecución**.
 
 ## 2. Cobertura
 
@@ -53,8 +56,10 @@ no se crea la rama `release/*` ni el tag `v*`.
 
 ## 3. Pendientes
 
-- [ ] Credenciales reales de Firebase Auth y Supabase para los cuatro roles.
-- [ ] Token Firebase valido para llamar a `POST /dashboard` en pruebas.
+- [ ] Credenciales reales de los cuatro roles (verificadas: `admin`, `logistica`,
+      `jquispe` y Sopocachi; faltan `jramirez` y `cmamani`).
+- [ ] Token Firebase valido para `POST /dashboard` (obtenido para los roles
+      verificados; ver §6).
 - [ ] Secretos de CI configurados (no se registran valores en este documento).
 - [ ] Keystore de release restaurado desde `KEYSTORE_BASE64` en el runner.
 - [ ] Grupo de testers de App Distribution y dispositivos del piloto.
@@ -92,8 +97,8 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 
 | ID | Verificacion | Pasos y resultado esperado | Estado |
 | --- | --- | --- | --- |
-| P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | Pendiente de ejecución |
-| P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | Pendiente de ejecución |
+| P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | **Parcial**: API 200/`admin`, 200/`logistics`, 403 para `driver`/`store`; web bloqueada por CORS (H-01) |
+| P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | **Parcial**: login API de `jquispe` OK; `jramirez`/`cmamani` devuelven 400 (H-02); sin verificación de carga propia en UI |
 | P-03 | Login store en Android | Entrar como la tienda de Sopocachi; solo ve sus pedidos | Pendiente de ejecución |
 | P-04 | Creacion de carga R1 | Logistica aprueba pedidos y crea la carga con conductor/vehiculo; se validan capacidad y carga activa unica | Pendiente de ejecución |
 | P-05 | Optimizacion R1 | Calcular ruta por vecino mas cercano; una parada por establecimiento, ETA y `total_km` visibles | Pendiente de ejecución |
@@ -112,9 +117,9 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | Pendiente de ejecución |
 | P-19 | Detalle y evidencia | Abrir detalle de R1 y R2; fotos/firmas se muestran con URLs firmadas de TTL 3600 | Pendiente de ejecución |
 | P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | Pendiente de ejecución |
-| P-21 | Health y monitor | `GET /health` responde 200 en < 3 s; `POST` responde 405 con `Allow: GET, HEAD` | Pendiente de ejecución |
+| P-21 | Health y monitor | `GET /health` responde 200 en < 3 s; `POST` responde 405 con `Allow: GET, HEAD` | **Ejecutado**: 200 en 215/304 ms; `POST` 405 con `Allow: GET, HEAD` (§6) |
 | P-22 | Observabilidad | Eventos `ruta_iniciada`, `ruta_finalizada`, `parada_completada`, `incidencia_registrada`, `notificacion_abierta` y `recalculo_recibido` presentes; sin PII en parametros | Pendiente de ejecución |
-| P-23 | Seguridad | RLS activo en todas las tablas, `anon` sin acceso, bucket `evidences` privado y `service_role` ausente en cliente | Pendiente de ejecución |
+| P-23 | Seguridad | RLS activo en todas las tablas, `anon` sin acceso, bucket `evidences` privado y `service_role` ausente en cliente | **Parcial**: `anon` devuelve `[]` en `users`; listado de `evidences` solo con token; metadata del bucket requiere confirmación (H-03) |
 
 ### Criterios de aceptacion del piloto
 
@@ -130,7 +135,56 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 
 | ID | Severidad | Descripcion | Entorno / version | Evidencia | Estado | Responsable |
 | --- | --- | --- | --- | --- | --- | --- |
-| H-01 | Pendiente de ejecución | — | — | — | Pendiente de ejecución | Pendiente de asignar |
+| H-01 | Alta | La Edge Function `dashboard` desplegada no responde `OPTIONS` ni devuelve `Access-Control-Allow-Origin`; el login web falla por CORS | Supabase `qumihxpcrzmssddfkyke`, dashboard local | Consola: `No 'Access-Control-Allow-Origin' header...`; preflight OPTIONS 405 | Corregido en código; **pendiente de redespliegue y repetir P-01** | Pendiente de asignar |
+| H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS` con la contraseña esperada | Firebase Auth real | Respuesta de `signInWithPassword` en §6 | Pendiente de restablecer passwords | Pendiente de asignar |
+| H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
+| H-04 | Media | No hay CLI de Supabase autenticada, token de acceso ni remote de Git en este entorno; impide redesplegar `dashboard` y ejecutar CI real | Entorno local | `Get-Command supabase` sin resultado; `git remote -v` vacío | Bloqueante para cierre | Pendiente de asignar |
 
 Firma del piloto: **Pendiente de ejecución**.
 Fecha de cierre: **Pendiente de ejecución**.
+
+## 6. Evidencia ejecutada contra el entorno real
+
+Fecha: **2026-11-29**. Las respuestas se obtuvieron con el script temporal
+`E:\UnityTemp\opencode\pilot-api.mjs` (credenciales leídas desde
+`local.properties`, sin imprimir secretos) y se verificaron en el navegador del
+dashboard local `http://127.0.0.1:5173`.
+
+### 6.1 P-01 — sesiones por rol (API)
+
+| Cuenta | Login Firebase | `POST /functions/v1/dashboard {action:"session"}` |
+| --- | --- | --- |
+| `admin@mikarga.bo` | 200 | 200, `role=admin` |
+| `logistica@mikarga.bo` | 200 | 200, `role=logistics` |
+| `juan.quispe@mikarga.bo` | 200 | 403, `forbidden` |
+| `sopocachi@mikarga.bo` | 200 | 403, `forbidden` |
+| `jramirez@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
+| `carlos.mamani@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
+
+La prueba web con `admin@mikarga.bo` llegó a la pantalla de error
+`No se pudo iniciar el panel` / `Failed to send a request to the Edge Function`.
+La consola mostró: `Access to fetch at '.../functions/v1/dashboard' from origin
+'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight
+request doesn't pass access control check: No 'Access-Control-Allow-Origin'
+header is present on the requested resource.` La preflight directa devolvió 405
+sin cabeceras CORS. Por eso P-01 queda **Parcial**.
+
+### 6.2 P-21 — health
+
+- `GET /functions/v1/health` → **200**, cuerpo
+  `{"status":"ok","time":"2026-11-30T00:18:58.277Z"}`, 304 ms (medición previa:
+  215 ms).
+- `POST /functions/v1/health` → **405**, cabecera `Allow: GET, HEAD`.
+
+### 6.3 P-23 — RLS y Storage
+
+- `GET /rest/v1/users?select=id,role&limit=1` solo con `apikey` anónima → **200**
+  con cuerpo `[]`: sin filas visibles para `anon`.
+- `POST /storage/v1/object/list/evidences` con token de logística → **200** con
+  cuerpo `[]`.
+- `GET /storage/v1/bucket/evidences` con token de logística → **400**
+  `{"statusCode":"404","error":"Bucket not found","code":"NoSuchBucket"}`.
+  Este resultado contradice el listado de objetos, por lo que no se marca como
+  verificado (H-03).
+- No se encontró `service_role` en el bundle ni en la configuración pública del
+  dashboard; la comprobación definitiva queda pendiente del cierre de P-23.

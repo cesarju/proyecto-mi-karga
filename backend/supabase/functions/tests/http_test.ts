@@ -1,5 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { isSecureRequest } from "../_shared/http.ts";
+import {
+    DEFAULT_CORS_ALLOWED_ORIGINS,
+    isSecureRequest,
+    parseAllowedOrigins,
+} from "../_shared/http.ts";
 
 Deno.test("isSecureRequest: acepta https directo", () => {
     assertEquals(isSecureRequest(new Request("https://mikarga.test/health")), true);
@@ -43,4 +47,16 @@ Deno.test("isSecureRequest: acepta el host interno de Supabase sin header", () =
         "http://qumihxpcrzmssddfkyke.supabase.co/functions/v1/health",
     );
     assertEquals(isSecureRequest(request), true);
+});
+
+Deno.test("parseAllowedOrigins: normaliza la lista configurada", () => {
+    assertEquals(
+        parseAllowedOrigins(" https://panel.test/ , http://127.0.0.1:5173 ,, "),
+        ["https://panel.test", "http://127.0.0.1:5173"],
+    );
+});
+
+Deno.test("parseAllowedOrigins: usa los orígenes locales si no hay configuración", () => {
+    assertEquals(parseAllowedOrigins(undefined), DEFAULT_CORS_ALLOWED_ORIGINS);
+    assertEquals(parseAllowedOrigins(" , "), DEFAULT_CORS_ALLOWED_ORIGINS);
 });

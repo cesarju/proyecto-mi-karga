@@ -416,3 +416,62 @@ Deno.test("dashboard: rechaza metodo distinto de POST y HTTP inseguro", async ()
     assertEquals(respuestaInsegura.status, 400);
     assertEquals((await respuestaInsegura.json()).error.code, "insecure_request");
 });
+
+function preflight(origin: string): Request {
+    return new Request("https://mikarga.test/functions/v1/dashboard", {
+        method: "OPTIONS",
+        headers: {
+            Origin: origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,apikey",
+        },
+    });
+}
+
+Deno.test("dashboard: responde preflight CORS para el dashboard local", async () => {
+    const handler = createDashboardHandler(crearDeps(estadoInicial()));
+    const respuesta = await handler(preflight("http://127.0.0.1:5173"));
+    assertEquals(respuesta.status, 204);
+    assertEquals(respuesta.headers.get("Access-Control-Allow-Origin"), "http://127.0.0.1:5173");
+    assertEquals(respuesta.headers.get("Access-Control-Allow-Methods"), "POST, OPTIONS");
+    assertEquals(
+        respuesta.headers.get("Access-Control-Allow-Headers")?.includes("authorization"),
+        true,
+    );
+});
+
+Deno.test("dashboard: rechaza preflight de origen no permitido", async () => {
+    const handler = createDashboardHandler(crearDeps(estadoInicial()));
+    const respuesta = await handler(preflight("https://origen-malicioso.test"));
+    assertEquals(respuesta.status, 403);
+    assertEquals(respuesta.headers.get("Access-Control-Allow-Origin"), null);
+    assertEquals((await respuesta.json()).error.code, "origin_not_allowed");
+});
+
+Deno.test("dashboard: agrega CORS a respuestas JSON del origen permitido", async () => {
+    const handler = createDashboardHandler(crearDeps(estadoInicial()));
+    const request = new Request("https://mikarga.test/functions/v1/dashboard", {
+        method: "POST",
+        headers: {
+            Authorization: "Bearer token-ok",
+            "Content-Type": "application/json",
+            Origin: "http://localhost:5173",
+        },
+        body: JSON.stringify({ action: "session" }),
+    });
+    const respuesta = await handler(request);
+    assertEquals(respuesta.status, 200);
+    assertEquals(respuesta.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173");
+    assertEquals(respuesta.headers.get("Vary"), "Origin");
+});
+
+Deno.test("dashboard: usa el allowlist configurado por despliegue", async () => {
+    const handler = createDashboardHandler({
+        ...crearDeps(estadoInicial()),
+        cors: { allowedOrigins: ["https://dashboard.mikarga.bo"] },
+    });
+    const permitido = await handler(preflight("https://dashboard.mikarga.bo"));
+    assertEquals(permitido.status, 204);
+    const rechazado = await handler(preflight("http://localhost:5173"));
+    assertEquals(rechazado.status, 403);
+});

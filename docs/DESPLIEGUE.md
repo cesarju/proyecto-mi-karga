@@ -134,7 +134,10 @@ supabase functions deploy health
 
 `config.jsonc` ya fija `verify_jwt: false` para todas las functions, porque
 cada una valida el token por código (o es pública, como `health`).
-`20261128150000_b5_dashboard_queries.sql` debe aplicarse **después** de las
+La function `dashboard` acepta orígenes CORS mediante la variable
+`DASHBOARD_ALLOWED_ORIGINS` (lista separada por comas). Si no se configura, usa
+solo `http://localhost:5173` y `http://127.0.0.1:5173`; en producción debe
+incluir el origen exacto del dashboard. `20261128150000_b5_dashboard_queries.sql` debe aplicarse **después** de las
 migraciones B1-B4. Nunca editar una migración ya aplicada: crear una nueva
 migración correctiva si hace falta.
 

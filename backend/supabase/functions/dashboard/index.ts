@@ -2,6 +2,7 @@
 
 import { createAccountLookup } from "../_shared/accounts.ts";
 import { createFirebaseTokenVerifier } from "../_shared/firebase.ts";
+import { parseAllowedOrigins } from "../_shared/http.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 import { createDashboardHandler } from "./handler.ts";
 import type { RpcResult } from "./handler.ts";
@@ -10,6 +11,7 @@ const client = createServiceClient();
 const verificarToken = createFirebaseTokenVerifier(Deno.env.get("FIREBASE_PROJECT_ID") ?? "");
 const buscarCuenta = createAccountLookup(client);
 const FIRMA_SEGUNDOS = 3600;
+const ORIGENES_PERMITIDOS = parseAllowedOrigins(Deno.env.get("DASHBOARD_ALLOWED_ORIGINS"));
 
 async function displayName(uid: string): Promise<string | null> {
     const { data, error } = await client
@@ -41,6 +43,7 @@ const handler = createDashboardHandler({
         }
         return data.signedUrl;
     },
+    cors: { allowedOrigins: ORIGENES_PERMITIDOS },
 });
 
 Deno.serve(handler);

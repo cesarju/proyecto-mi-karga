@@ -9,12 +9,16 @@
 import { authorizeRoles } from "../_shared/auth-roles.ts";
 import type { AccountLookup, TokenVerifier } from "../_shared/auth.ts";
 import {
+    applyCors,
+    corsPreflight,
+    createCorsPolicy,
     errorResponse,
     isSecureRequest,
     jsonResponse,
     methodNotAllowed,
     readJsonObject,
 } from "../_shared/http.ts";
+import type { CorsOptions, CorsPolicy } from "../_shared/http.ts";
 import { asTrimmedString, isUuid } from "../_shared/validation.ts";
 import type { Role } from "../_shared/validation.ts";
 
@@ -32,7 +36,10 @@ export interface DashboardDeps {
     displayName(uid: string): Promise<string | null>;
     rpc(name: string, args: Record<string, unknown>): Promise<RpcResult>;
     signedUrl(path: string): Promise<string>;
+    cors?: CorsOptions;
 }
+
+export type DashboardCorsPolicy = CorsPolicy;
 
 export interface FleetDriver {
     driverId: string;
@@ -450,7 +457,9 @@ function isResponse(value: Range | Response): value is Response {
 }
 
 export function createDashboardHandler(deps: DashboardDeps) {
-    return async function handler(request: Request): Promise<Response> {
+    const cors = createCorsPolicy(deps.cors);
+
+    const responder = async function responder(request: Request): Promise<Response> {
         if (!isSecureRequest(request)) {
             return errorResponse(400, "insecure_request", "Solo se aceptan peticiones HTTPS.");
         }
@@ -632,5 +641,13 @@ export function createDashboardHandler(deps: DashboardDeps) {
             return respuesta.response;
         }
         return jsonResponse(200, { drivers: parseDriverPerformance(respuesta.data) });
+    };
+
+    return async function handler(request: Request): Promise<Response> {
+        const preflight = corsPreflight(request, cors);
+        if (preflight !== null) {
+            return preflight;
+        }
+        return applyCors(request, await responder(request), cors);
     };
 }
