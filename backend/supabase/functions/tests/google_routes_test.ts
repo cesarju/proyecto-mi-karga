@@ -47,6 +47,28 @@ Deno.test("GoogleRoutesGeometry: envia clave y waypoints sin exponerlos en la re
     );
 });
 
+Deno.test("GoogleRoutesGeometry: guarda el motivo del rechazo sin exponer la clave", async () => {
+    const proveedor = new GoogleRoutesGeometry(
+        "clave-servidor",
+        async () =>
+            new Response(
+                JSON.stringify({
+                    error: { code: 403, message: "Permission denied on the service." },
+                }),
+                { status: 403, headers: { "Content-Type": "application/json" } },
+            ),
+    );
+
+    const resultado = await proveedor.compute({ lat: 0, lng: 0 }, [{ lat: 1, lng: 1 }]);
+
+    assertEquals(resultado, null);
+    assertEquals(
+        proveedor.diagnostico(),
+        "google_403: Permission denied on the service.",
+    );
+    assertEquals(proveedor.diagnostico()?.includes("clave-servidor"), false);
+});
+
 Deno.test("GoogleRoutesGeometry: sin clave o sin respuesta util devuelve null", async () => {
     const sinClave = new GoogleRoutesGeometry("", async () => new Response("{}"));
     assertEquals(await sinClave.compute({ lat: 0, lng: 0 }, [{ lat: 1, lng: 1 }]), null);

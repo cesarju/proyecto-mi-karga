@@ -162,13 +162,15 @@ paradas ordenadas) calculada con Google Routes API v2. Roles: `driver` (dueno),
   "distanceMeters": 12400,
   "durationSeconds": 1800,
   "fallback": false,
+  "diagnostico": null,
   "generatedAt": "2026-11-29T23:42:00.000Z"
 }
 ```
 
 Si Routes API v2 no esta habilitada, la clave no tiene permiso o la llamada
 falla, la funcion responde `200` con `available: false`, `fallback: true` y
-`points` = planta + paradas. La app conserva esa linea recta como respaldo y
+`points` = planta + paradas. El campo `diagnostico` trae el motivo del rechazo
+de Google, sin incluir la clave. La app conserva esa linea recta como respaldo y
 guarda la geometria en Room para seguir funcionando sin red. La clave
 `GOOGLE_MAPS_SERVER_KEY` nunca se envia al cliente.
 

@@ -257,20 +257,25 @@ Deno.test("routes/geometry: devuelve puntos viales al dueno", async () => {
     assertEquals(cuerpo.distanceMeters, 2500);
 });
 
-Deno.test("routes/geometry: sin geometria usa planta y paradas", async () => {
+Deno.test("routes/geometry: sin geometria usa planta y paradas e informa el motivo", async () => {
     const handler = createRoutesHandler({
         ...crearDeps("driver"),
-        geometry: { compute: async () => null },
+        geometry: {
+            compute: async () => null,
+            diagnostico: () => "google_403: Permission denied on the service.",
+        },
     });
     const response = await handler(get(`geometry?route_id=${ROUTE_ID}`));
     assertEquals(response.status, 200);
     const cuerpo = await response.json() as {
         available: boolean;
         fallback: boolean;
+        diagnostico: string | null;
         points: Array<{ lat: number; lng: number }>;
     };
     assertEquals(cuerpo.available, false);
     assertEquals(cuerpo.fallback, true);
+    assertEquals(cuerpo.diagnostico, "google_403: Permission denied on the service.");
     assertEquals(cuerpo.points.length, RUTA.stops.length + 1);
 });
 

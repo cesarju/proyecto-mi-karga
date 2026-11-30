@@ -15,6 +15,8 @@ export interface GeometryProvider {
         origin: Coordinate,
         waypoints: readonly Coordinate[],
     ): Promise<RouteGeometry | null>;
+    /** Motivo del ultimo fallback. Nunca incluye la clave de la API. */
+    diagnostico?: () => string | null;
 }
 
 interface GoogleRoutesResponse {
@@ -32,17 +34,25 @@ const FIELD_MASK = "routes.polyline.encodedPolyline,routes.distanceMeters,routes
  * Nunca expone la clave: solo se usa en el servidor.
  */
 export class GoogleRoutesGeometry implements GeometryProvider {
+    private ultimoDiagnostico: string | null = null;
+
     constructor(
         private readonly apiKey: string,
         private readonly fetchImpl: typeof fetch = fetch,
         private readonly timeoutMs: number = 4_500,
     ) {}
 
+    diagnostico(): string | null {
+        return this.ultimoDiagnostico;
+    }
+
     async compute(
         origin: Coordinate,
         waypoints: readonly Coordinate[],
     ): Promise<RouteGeometry | null> {
+        this.ultimoDiagnostico = null;
         if (this.apiKey.length === 0 || waypoints.length === 0) {
+            this.ultimoDiagnostico = "sin_clave_o_sin_destino";
             return null;
         }
         const destination = waypoints[waypoints.length - 1];
@@ -77,16 +87,29 @@ export class GoogleRoutesGeometry implements GeometryProvider {
                 },
             );
             if (!respuesta.ok) {
+                const texto = await respuesta.text().catch(() => "");
+                let mensaje = `http_${respuesta.status}`;
+                try {
+                    const datosError = JSON.parse(texto) as {
+                        error?: { message?: string; status?: string };
+                    };
+                    mensaje = datosError.error?.message ?? datosError.error?.status ?? mensaje;
+                } catch {
+                    // El cuerpo no era JSON; se conserva el codigo HTTP.
+                }
+                this.ultimoDiagnostico = `google_${respuesta.status}: ${mensaje}`.slice(0, 240);
                 return null;
             }
             const datos = (await respuesta.json()) as GoogleRoutesResponse;
             const ruta = datos.routes?.[0];
             const encoded = ruta?.polyline?.encodedPolyline;
             if (typeof encoded !== "string" || encoded.length === 0) {
+                this.ultimoDiagnostico = "respuesta_sin_polilinea";
                 return null;
             }
             const points = decodePolyline(encoded);
             if (points.length < 2) {
+                this.ultimoDiagnostico = "polilinea_invalida";
                 return null;
             }
             const duracion = ruta?.duration;
@@ -98,6 +121,7 @@ export class GoogleRoutesGeometry implements GeometryProvider {
                 durationSeconds: Number.isFinite(segundos) ? segundos : 0,
             };
         } catch {
+            this.ultimoDiagnostico = "error_de_red_o_timeout";
             return null;
         }
     }
