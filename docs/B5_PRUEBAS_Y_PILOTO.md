@@ -140,7 +140,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS`; además no aparecen en `public.users` | Firebase Auth real / `admin-users list` | Respuestas en §6; `admin-users list` devuelve 5 usuarios sin estos `username` | **Descartados por decisión del piloto**; R2/R3 quedan pendientes de conductor | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
 | H-04 | Media | La CLI `supabase` no estaba en el `PATH` y no hay remote de Git; el deploy se resolvió con `npx -y supabase` | Entorno local | Deploy de `dashboard` confirmado; `git remote -v` vacío | Parcial: deploy OK; CI real sigue bloqueada | Pendiente de asignar |
-| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas` en repositorio/remote; Routes API v2 devolvió 403 | Implementado y desplegado; la llamada real sigue en `fallback=true` porque Google aun deniega el servicio | Pendiente de asignar |
+| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas`; Google devolvió 403 por facturación/permisos | Geometría vial real vía OSRM desplegada; pendiente de verificación visual en dispositivo | Pendiente de asignar |
 
 Firma del piloto: **Pendiente de ejecución**.
 Fecha de cierre: **Pendiente de ejecución**.
@@ -300,16 +300,34 @@ El resultado real fue:
 ```
 
 El mensaje cambió respecto a las claves anteriores (`Permission denied on the
-service`), lo que confirma que el backend ya usa la clave nueva. El rechazo
-apunta ahora a las restricciones de esa clave, no al código. Falta revisar en
-Google Cloud, para la clave configurada como `GOOGLE_MAPS_SERVER_KEY`:
+service`), lo que confirma que el backend ya usa la clave nueva. El usuario
+verificó que la clave `api routes` tiene seleccionadas **Geocoding API** y
+**Routes API**, y que **Application restrictions = Ninguno**. La causa restante
+fue la facturación de Google Cloud, que el usuario reportó como fallida.
 
-1. Application restrictions: **None** durante la verificación, no Websites ni
-   Android app.
-2. API restrictions: **Restrict key** con **Routes API** marcada.
-3. Proyecto propietario de la clave: `mikarga-36e1e`.
-4. Facturación vinculada y vigente.
+Como alternativa sin facturación ni secretos se añadió OSRM (OpenStreetMap)
+como segundo proveedor de geometría. El flujo es: Google Routes API v2 primero;
+si falla, OSRM; y solo si ambos fallan, línea recta. Se ejecutaron 109/109
+pruebas Deno, `deno fmt --check`, `deno lint` y el despliegue de `routes` en
+producción con `--no-verify-jwt --yes`.
 
-Después se repetirá la llamada y se confirmará en el dispositivo que el mapa ya
-no dibuja la línea recta. H-05 queda **Desplegada; pendiente de permisos de la
-clave y verificación en dispositivo**.
+La llamada real final a
+`GET /routes/geometry?route_id=car-1795993063749-2`, con token de `logistica`,
+devolvió:
+
+```json
+{
+  "available": true,
+  "fallback": false,
+  "points": 239,
+  "distanceMeters": 4087.2,
+  "durationSeconds": 356.7,
+  "source": "osrm_demo",
+  "diagnostico": null
+}
+```
+
+El APK `fullDebug` se recompiló correctamente. Falta conectar el dispositivo
+`RZ8R90Z44XE`, instalar el APK y confirmar visualmente que el recorrido sigue
+calles. H-05 queda **Geometría vial verificada en backend; pendiente de
+verificación en dispositivo**.
