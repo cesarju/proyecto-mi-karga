@@ -140,7 +140,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS`; además no aparecen en `public.users` | Firebase Auth real / `admin-users list` | Respuestas en §6; `admin-users list` devuelve 5 usuarios sin estos `username` | **Descartados por decisión del piloto**; R2/R3 quedan pendientes de conductor | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
 | H-04 | Media | La CLI `supabase` no estaba en el `PATH` y no hay remote de Git; el deploy se resolvió con `npx -y supabase` | Entorno local | Deploy de `dashboard` confirmado; `git remote -v` vacío | Parcial: deploy OK; CI real sigue bloqueada | Pendiente de asignar |
-| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas` en repositorio/remote; Routes API v2 devolvió 403 | Implementado con `routes/geometry` + cache Room; pendiente de habilitar Routes API y verificar en dispositivo | Pendiente de asignar |
+| H-05 | Media | El mapa de la app dibuja una línea recta entre planta y paradas, sin geometría de calles, desvíos ni caminos | Flavor `full`, ruta R1 | `Ruta.trazado = planta + paradas` en repositorio/remote; Routes API v2 devolvió 403 | Implementado y desplegado; la llamada real sigue en `fallback=true` porque Google aun deniega el servicio | Pendiente de asignar |
 
 Firma del piloto: **Pendiente de ejecución**.
 Fecha de cierre: **Pendiente de ejecución**.
@@ -273,7 +273,12 @@ esa geometría al leer una ruta, la guarda en Room y el tramo hacia la siguiente
 parada sigue los vértices de la polilinea; sin red conserva el último trazado.
 
 Verificación local: 104/104 pruebas Deno y 277/277 pruebas `fullDebug` OK,
-`ktlintCheck`, `detekt` y `assembleFullDebug` OK. Falta habilitar Routes API v2
-en el proyecto `mikarga-36e1e`, desplegar `routes` y confirmar en el dispositivo
-que el mapa ya no dibuja la línea recta. H-05 queda **Implementada; pendiente de
-verificación en producción**.
+`ktlintCheck`, `detekt` y `assembleFullDebug` OK. Se desplegó `routes` en producción con `--no-verify-jwt --yes`. La llamada real
+a `GET /routes/geometry?route_id=car-1795993063749-2`, con token de `logistica`,
+devolvió HTTP 200 pero `available=false`, `fallback=true` y solo dos puntos
+(planta y tienda). Por tanto Google sigue denegando Routes API v2.
+
+Falta habilitar Routes API v2 en el proyecto `mikarga-36e1e` (y permitirla en la
+clave si tiene restricciones), repetir la llamada y confirmar en el dispositivo
+que el mapa ya no dibuja la línea recta. H-05 queda **Desplegada; pendiente de
+habilitación de Google y verificación en dispositivo**.
