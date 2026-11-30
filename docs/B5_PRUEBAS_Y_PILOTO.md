@@ -32,9 +32,9 @@ ya está completado.
 Fecha de verificación local: **2026-11-28**; verificaciones API/piloto:
 **2026-11-29**.
 Responsable del piloto: **Pendiente de asignar**.
-Resultado global: verificación local **OK**; P-21 **Ejecutado**;
-P-01/P-02/P-17/P-18/P-19/P-20/P-23 **Parciales** (ver §6). CI, pruebas
-instrumentadas y cierre del piloto **Pendientes de ejecución**.
+Resultado global: verificación local **OK**; P-01, P-20 y P-21 **Ejecutados**;
+P-02/P-17/P-18/P-19/P-23 **Parciales** (ver §6). CI, pruebas instrumentadas y
+cierre del piloto **Pendientes de ejecución**.
 
 ## 2. Cobertura
 
@@ -97,7 +97,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 
 | ID | Verificacion | Pasos y resultado esperado | Estado |
 | --- | --- | --- | --- |
-| P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | **Parcial**: API 200/`admin`, 200/`logistics`, 403 para `driver`/`store`; web bloqueada por CORS (H-01) |
+| P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | **Ejecutado**: API 200/`admin`, 200/`logistics`, 403 para `driver`/`store`; web 200 tras deploy con CORS (§6.1) |
 | P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | **Parcial**: login API de `jquispe` OK; `jramirez`/`cmamani` devuelven 400 (H-02); sin verificación de carga propia en UI |
 | P-03 | Login store en Android | Entrar como la tienda de Sopocachi; solo ve sus pedidos | Pendiente de ejecución |
 | P-04 | Creacion de carga R1 | Logistica aprueba pedidos y crea la carga con conductor/vehiculo; se validan capacidad y carga activa unica | Pendiente de ejecución |
@@ -113,10 +113,10 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | P-14 | Offline R3 | Con modo avion, abrir ruta cacheada, registrar entrega e incidencia; la app muestra **Pendiente de sincronizar** tras cerrar y reabrir | Pendiente de ejecución |
 | P-15 | Sync R3 y reintento | Al recuperar red, WorkManager sube evidencia y envia entrega/incidencia con el mismo `client_id`; no hay duplicados | Pendiente de ejecución |
 | P-16 | Supervision Android | Logistica ve R1/R2/R3 activas con próxima parada y ETA; polling de 15 s y cache offline | Pendiente de ejecución |
-| P-17 | Dashboard flota (admin) | Abrir mapa Leaflet; marcadores con patente, conductor, estado y ultima posicion de las rutas activas | **Parcial**: RPC `fleet` 200 con `totals` reales y `drivers: []`; mapa/UI no verificada (§6.4) |
-| P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | **Parcial**: RPC `deliveries` 200 para admin y logística con 1 fila real; filtros/UI no verificados (§6.4) |
+| P-17 | Dashboard flota (admin) | Abrir mapa Leaflet; marcadores con patente, conductor, estado y ultima posicion de las rutas activas | **Parcial**: UI muestra totales reales (1/2/0) y estado vacío; no hay conductores activos para validar marcadores (§6.4, §6.5) |
+| P-18 | Dashboard entregas (logistica) | Filtrar por estado, tienda, conductor y rango de fechas; R2 parcial aparece con sus incidencias | **Parcial**: UI carga filtros y 1 fila real; R2 parcial/incidencias aún no existen (§6.4, §6.5) |
 | P-19 | Detalle y evidencia | Abrir detalle de R1 y R2; fotos/firmas se muestran con URLs firmadas de TTL 3600 | **Parcial**: `deliveryDetail` 200 sin evidencia aún; TTL no verificable (§6.4) |
-| P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | **Parcial**: tres RPC 200 con datos reales; granularidad y CSV en UI pendientes (§6.4) |
+| P-20 | Reportes y CSV | Revisar `reportSummary`, `reportPeriods` y `driverPerformance`; cambiar granularidad y exportar CSV con los mismos filtros | **Ejecutado**: RPC 200, UI con rango ajustado, cambio de granularidad y CSV descargado (§6.4, §6.5) |
 | P-21 | Health y monitor | `GET /health` responde 200 en < 3 s; `POST` responde 405 con `Allow: GET, HEAD` | **Ejecutado**: 200 en 215/304 ms; `POST` 405 con `Allow: GET, HEAD` (§6) |
 | P-22 | Observabilidad | Eventos `ruta_iniciada`, `ruta_finalizada`, `parada_completada`, `incidencia_registrada`, `notificacion_abierta` y `recalculo_recibido` presentes; sin PII en parametros | Pendiente de ejecución |
 | P-23 | Seguridad | RLS activo en todas las tablas, `anon` sin acceso, bucket `evidences` privado y `service_role` ausente en cliente | **Parcial**: `anon` devuelve `[]` en `users`; listado de `evidences` solo con token; metadata del bucket requiere confirmación (H-03) |
@@ -135,7 +135,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 
 | ID | Severidad | Descripcion | Entorno / version | Evidencia | Estado | Responsable |
 | --- | --- | --- | --- | --- | --- | --- |
-| H-01 | Alta | La Edge Function `dashboard` desplegada no responde `OPTIONS` ni devuelve `Access-Control-Allow-Origin`; el login web falla por CORS | Supabase `qumihxpcrzmssddfkyke`, dashboard local | Consola: `No 'Access-Control-Allow-Origin' header...`; preflight OPTIONS 405 | Corregido en código; **pendiente de redespliegue y repetir P-01** | Pendiente de asignar |
+| H-01 | Alta | La Edge Function `dashboard` no respondía `OPTIONS` ni devolvía `Access-Control-Allow-Origin`; el login web fallaba por CORS | Supabase `qumihxpcrzmssddfkyke`, dashboard local | Preflight 405 antes del fix; 204 + ACAO después; login web OK | **Resuelto** con deploy de `ad722ca` y P-01 ejecutado | Pendiente de asignar |
 | H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS` con la contraseña esperada | Firebase Auth real | Respuesta de `signInWithPassword` en §6 | Pendiente de restablecer passwords | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
 | H-04 | Media | No hay CLI de Supabase autenticada, token de acceso ni remote de Git en este entorno; impide redesplegar `dashboard` y ejecutar CI real | Entorno local | `Get-Command supabase` sin resultado; `git remote -v` vacío | Bloqueante para cierre | Pendiente de asignar |
@@ -161,13 +161,20 @@ dashboard local `http://127.0.0.1:5173`.
 | `jramirez@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
 | `carlos.mamani@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
 
-La prueba web con `admin@mikarga.bo` llegó a la pantalla de error
-`No se pudo iniciar el panel` / `Failed to send a request to the Edge Function`.
-La consola mostró: `Access to fetch at '.../functions/v1/dashboard' from origin
-'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight
-request doesn't pass access control check: No 'Access-Control-Allow-Origin'
-header is present on the requested resource.` La preflight directa devolvió 405
-sin cabeceras CORS. Por eso P-01 queda **Parcial**.
+Antes del deploy, la prueba web con `admin@mikarga.bo` llegó a
+`No se pudo iniciar el panel` / `Failed to send a request to the Edge Function`
+y la preflight directa devolvió 405 sin cabeceras CORS (H-01).
+
+Tras desplegar `ad722ca` en producción:
+
+- Preflight `OPTIONS` desde `http://127.0.0.1:5173` → **204**,
+  `Access-Control-Allow-Origin: http://127.0.0.1:5173`,
+  `Access-Control-Allow-Methods: POST, OPTIONS`, `Vary: Origin`.
+- Login web de `admin@mikarga.bo` → panel con `Administrador MiKarga · ADMIN`.
+- Login web de `logistica@mikarga.bo` → panel con `Logistica PIL Andina · LOGISTICS`.
+
+P-01 queda **Ejecutado**. Los errores CORS antiguos quedaron en la consola con
+timestamp anterior al deploy; no se generaron nuevos.
 
 ### 6.2 P-21 — health
 
@@ -206,4 +213,25 @@ tokens Firebase reales y devolvieron HTTP 200.
 
 Estas respuestas son evidencia de backend real, no de interfaz: no sustituyen
 la comprobación visual de mapa, filtros, cambio de granularidad ni exportación
-CSV.
+CSV. Esa comprobación visual se registró en §6.5.
+
+### 6.5 P-17 a P-20 — interfaz del dashboard
+
+Con sesión de `logistica` en `http://127.0.0.1:5173`:
+
+- **Flota**: la vista muestra `EN RUTA 1`, `DISPONIBLES 2`,
+  `FUERA DE SERVICIO 0` y `No hay conductores activos / No se registran
+  posiciones para el filtro actual`. No hay marcadores porque el RPC devolvió
+  `drivers: []`; P-17 sigue **Parcial**.
+- **Entregas**: la vista carga los filtros de fecha, estado, tienda y conductor
+  y muestra la fila `13b9c6d0-...` con estado `Pendiente`. No existe aún una R2
+  parcial con incidencias; P-18 sigue **Parcial**.
+- **Reportes**: con el rango por defecto (`2026-10-31` a `2026-11-29`) la UI
+  mostraba ceros porque la entrega real fue creada el `2026-11-29T23:42Z`. Al
+  ajustar `Hasta` a `2026-11-30`, la UI mostró `TOTAL ENTREGAS 1`,
+  `PENDIENTES 1`, `DISTANCIA 12,4 km` y la fila de `maria`.
+- Al cambiar **Agrupar por** de `Día` a `Semana`, el periodo pasó de `11-29` a
+  `11-23`, confirmando el recálculo de granularidad.
+- **Exportar CSV** descargó
+  `reporte-conductores_2026-10-31_2026-11-30.csv` (175 bytes) con la misma fila
+  y los mismos totales visibles en la tabla. P-20 queda **Ejecutado**.
