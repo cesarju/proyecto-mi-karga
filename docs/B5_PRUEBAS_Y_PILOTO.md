@@ -57,7 +57,8 @@ no se crea la rama `release/*` ni el tag `v*`.
 ## 3. Pendientes
 
 - [ ] Credenciales reales de los cuatro roles (verificadas: `admin`, `logistica`,
-      `jquispe` y Sopocachi; faltan `jramirez` y `cmamani`).
+      `jquispe` y Sopocachi). `jramirez`/`cmamani` descartados; falta asignar
+      conductores para R2 y R3.
 - [ ] Token Firebase valido para `POST /dashboard` (obtenido para los roles
       verificados; ver §6).
 - [ ] Secretos de CI configurados (no se registran valores en este documento).
@@ -85,8 +86,8 @@ conductor/tienda coinciden con [docs/modelo-datos.md](modelo-datos.md).
 | Ruta | Zona | Conductor | Tiendas | Caso principal |
 | --- | --- | --- | --- | --- |
 | R1 | Sopocachi | `jquispe` | Sopocachi y una segunda parada | Entrega completa, evidencia y recepcion de tienda |
-| R2 | Miraflores | `jramirez` | Miraflores y dos paradas mas | Entrega parcial, incidencia alta y recalculo |
-| R3 | San Pedro | `cmamani` | San Pedro y una segunda parada | Offline, reintento e idempotencia |
+| R2 | Miraflores | `jramirez` — descartado, pendiente de reemplazo | Miraflores y dos paradas mas | Entrega parcial, incidencia alta y recalculo |
+| R3 | San Pedro | `cmamani` — descartado, pendiente de reemplazo | San Pedro y una segunda parada | Offline, reintento e idempotencia |
 
 Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 `dashboard` y `health` desplegadas, build `fullRelease` distribuido (o
@@ -98,7 +99,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | ID | Verificacion | Pasos y resultado esperado | Estado |
 | --- | --- | --- | --- |
 | P-01 | Login admin/logistics en web | Entrar al dashboard con `admin` y con `logistica`; `session` devuelve el rol correcto. Un `driver`/`store` debe recibir 403 | **Ejecutado**: API 200/`admin`, 200/`logistics`, 403 para `driver`/`store`; web 200 tras deploy con CORS (§6.1) |
-| P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | **Parcial**: login API de `jquispe` OK; `jramirez`/`cmamani` devuelven 400 (H-02); sin verificación de carga propia en UI |
+| P-02 | Login driver en Android | Entrar como `jquispe`, `jramirez` y `cmamani` en dispositivos distintos; cada uno ve solo su carga | **Parcial**: login API de `jquispe` OK; `jramirez`/`cmamani` descartados (H-02) y no hay reemplazo; sin verificación de carga propia en UI |
 | P-03 | Login store en Android | Entrar como la tienda de Sopocachi; solo ve sus pedidos | Pendiente de ejecución |
 | P-04 | Creacion de carga R1 | Logistica aprueba pedidos y crea la carga con conductor/vehiculo; se validan capacidad y carga activa unica | Pendiente de ejecución |
 | P-05 | Optimizacion R1 | Calcular ruta por vecino mas cercano; una parada por establecimiento, ETA y `total_km` visibles | Pendiente de ejecución |
@@ -136,7 +137,7 @@ Prerrequisitos del piloto: B4 desplegado, migracion B5 aplicada, functions
 | ID | Severidad | Descripcion | Entorno / version | Evidencia | Estado | Responsable |
 | --- | --- | --- | --- | --- | --- | --- |
 | H-01 | Alta | La Edge Function `dashboard` no respondía `OPTIONS` ni devolvía `Access-Control-Allow-Origin`; el login web fallaba por CORS | Supabase `qumihxpcrzmssddfkyke`, dashboard local | Preflight 405 antes del fix; 204 + ACAO después; login web OK | **Resuelto** con deploy de `ad722ca` y P-01 ejecutado | Pendiente de asignar |
-| H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS` con la contraseña esperada | Firebase Auth real | Respuesta de `signInWithPassword` en §6 | Pendiente de restablecer passwords | Pendiente de asignar |
+| H-02 | Media | `jramirez@mikarga.bo` y `carlos.mamani@mikarga.bo` devuelven `400 INVALID_LOGIN_CREDENTIALS`; además no aparecen en `public.users` | Firebase Auth real / `admin-users list` | Respuestas en §6; `admin-users list` devuelve 5 usuarios sin estos `username` | **Descartados por decisión del piloto**; R2/R3 quedan pendientes de conductor | Pendiente de asignar |
 | H-03 | Media | `GET /storage/v1/bucket/evidences` responde `400 NoSuchBucket` mientras `POST /storage/v1/object/list/evidences` responde `200 []`; no hay evidencia concluyente de privacidad | Supabase Storage real | Respuestas en §6 | Pendiente de confirmar con SQL/CLI | Pendiente de asignar |
 | H-04 | Media | No hay CLI de Supabase autenticada, token de acceso ni remote de Git en este entorno; impide redesplegar `dashboard` y ejecutar CI real | Entorno local | `Get-Command supabase` sin resultado; `git remote -v` vacío | Bloqueante para cierre | Pendiente de asignar |
 
@@ -160,6 +161,11 @@ dashboard local `http://127.0.0.1:5173`.
 | `sopocachi@mikarga.bo` | 200 | 403, `forbidden` |
 | `jramirez@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
 | `carlos.mamani@mikarga.bo` | 400 `INVALID_LOGIN_CREDENTIALS` | no ejecutado |
+
+`POST /admin-users {action:"list"}` con token de `admin` devolvió 200 y solo
+cinco perfiles: `admin`, `jquispe`, `logistica`, `maria` y
+`tienda_sopocachi`. `jramirez` y `cmamani` no existen en `public.users`, por lo
+que no se eliminó nada: se descartaron y R2/R3 quedan pendientes de conductor.
 
 Antes del deploy, la prueba web con `admin@mikarga.bo` llegó a
 `No se pudo iniciar el panel` / `Failed to send a request to the Edge Function`
