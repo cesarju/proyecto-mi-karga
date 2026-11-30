@@ -18,6 +18,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -128,6 +129,38 @@ class RutaRemoteUseCasesTest {
             coVerify { rutasRepositorio.guardar(any()) }
         }
 
+    @Test
+    fun `un desvio continuo solo provoca un recalculo y una notificacion`() =
+        runTest {
+            val fuera = Coordenada(ruta.planta.latitud + 0.01, ruta.planta.longitud + 0.01)
+            val remoto = RemoteFalso(ruta.copy(version = ruta.version + 1))
+            val notificador = A3Fixtures.NotificadorFalso()
+            val registrar =
+                RegistrarPosicionUseCase(
+                    posiciones = mockk<PosicionRepository>(relaxed = true),
+                    rutas = mockk<RutaRepository>(relaxed = true),
+                    recalcular =
+                        RecalcularRutaUseCase(
+                            routing = LocalConConteo(),
+                            remoto = remoto,
+                            reloj = A2Fixtures.RelojFijo(),
+                            notificador = notificador,
+                        ),
+                    reloj = A2Fixtures.RelojFijo(),
+                )
+
+            val primera = registrar(ruta, fuera, EstadoDeteccion())
+            val segunda = registrar(ruta, fuera, primera.estado)
+            val tercera = registrar(ruta, fuera, segunda.estado)
+
+            assertFalse(primera.deteccion.hayCambio)
+            assertTrue(segunda.recalculo != null)
+            assertFalse(tercera.deteccion.hayCambio)
+            assertTrue(segunda.estado.desvioActivo)
+            assertEquals(1, remoto.recalculos)
+            assertEquals(1, notificador.enviados.size)
+        }
+
     /** Motor local que registra cuantas veces se usa como respaldo. */
     private class LocalConConteo : RoutingService {
         var recalculos: Int = 0
@@ -167,6 +200,8 @@ class RutaRemoteUseCasesTest {
         private val respuesta: Ruta?,
     ) : RemoteRoutingService {
         val alternativasSolicitadas = mutableListOf<Boolean>()
+        var recalculos: Int = 0
+            private set
         val historialEnviado = mutableListOf<Coordenada>()
         val incidenciasGraves = mutableListOf<Boolean>()
         val cargasModificadas = mutableListOf<Boolean>()
@@ -185,6 +220,7 @@ class RutaRemoteUseCasesTest {
             incidenciaGrave: Boolean,
             cargaModificada: Boolean,
         ): Ruta? {
+            recalculos++
             alternativasSolicitadas.add(alternativa)
             historialEnviado.addAll(historial)
             incidenciasGraves.add(incidenciaGrave)

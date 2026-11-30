@@ -130,6 +130,28 @@ class MotorRutasTest {
     }
 
     @Test
+    fun `un desvio activo no repite avisos hasta volver a la ruta`() {
+        val ruta = A2Fixtures.ruta()
+        val fuera = Coordenada(ruta.planta.latitud + 0.01, ruta.planta.longitud + 0.01)
+
+        val primera = DetectorCambiosRelevantes.evaluar(fuera, ruta, EstadoDeteccion())
+        val segunda = DetectorCambiosRelevantes.evaluar(fuera, ruta, primera.estado)
+        val tercera = DetectorCambiosRelevantes.evaluar(fuera, ruta, segunda.estado)
+        val dentro = DetectorCambiosRelevantes.evaluar(ruta.planta, ruta, tercera.estado)
+        val nuevoDesvio = DetectorCambiosRelevantes.evaluar(fuera, ruta, dentro.estado)
+        val confirmado = DetectorCambiosRelevantes.evaluar(fuera, ruta, nuevoDesvio.estado)
+
+        assertTrue(segunda.hayCambio)
+        assertTrue(segunda.estado.desvioActivo)
+        assertFalse(tercera.hayCambio)
+        assertTrue(tercera.estado.desvioActivo)
+        assertFalse(dentro.estado.desvioActivo)
+        assertFalse(nuevoDesvio.hayCambio)
+        assertTrue(confirmado.hayCambio)
+        assertEquals(MotivoCambio.DESVIO, confirmado.motivo)
+    }
+
+    @Test
     fun `volver a la ruta reinicia el contador de posiciones fuera`() {
         val ruta = A2Fixtures.ruta()
         val fuera = Coordenada(ruta.planta.latitud + 0.01, ruta.planta.longitud + 0.01)

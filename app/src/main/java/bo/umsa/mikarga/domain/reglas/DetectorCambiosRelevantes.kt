@@ -24,15 +24,22 @@ object DetectorCambiosRelevantes {
         val distancia = GeometriaRutas.distanciaAPolilinea(posicion, ruta.trazado)
         val fuera = distancia > ParametrosRuta.UMBRAL_DESVIO_METROS
         val consecutivas = if (fuera) estado.posicionesFueraRutaConsecutivas + 1 else 0
-        val nuevoEstado = EstadoDeteccion(consecutivas, posicionAnterior = posicion)
 
         val motivo =
             when {
                 cargaModificada -> MotivoCambio.CAMBIO_CARGA
                 incidenciaGrave -> MotivoCambio.INCIDENCIA_GRAVE
-                consecutivas >= 2 -> MotivoCambio.DESVIO
+                consecutivas >= 2 && !estado.desvioActivo -> MotivoCambio.DESVIO
                 else -> null
             }
+        // Solo se habilita un aviso nuevo despues de volver a la ruta.
+        val desvioActivo = if (fuera) estado.desvioActivo || motivo != null else false
+        val nuevoEstado =
+            EstadoDeteccion(
+                posicionesFueraRutaConsecutivas = consecutivas,
+                posicionAnterior = posicion,
+                desvioActivo = desvioActivo,
+            )
         return DeteccionCambio(
             hayCambio = motivo != null,
             motivo = motivo,

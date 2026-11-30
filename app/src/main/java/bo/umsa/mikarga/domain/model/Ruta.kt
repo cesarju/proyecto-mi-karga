@@ -85,6 +85,8 @@ data class EstadoDeteccion(
     val posicionesFueraRutaConsecutivas: Int = 0,
     /** Ultima lectura valida, necesaria para enviar dos posiciones al backend. */
     val posicionAnterior: Coordenada? = null,
+    /** Evita repetir el aviso mientras el vehiculo siga fuera despues de recalcular. */
+    val desvioActivo: Boolean = false,
 )
 
 /** Resultado de evaluar una posicion frente a la ruta vigente. */

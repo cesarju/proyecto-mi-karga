@@ -16,10 +16,10 @@ ya está completado.
 | ID | Suite | Comando / verificacion | Entorno | Estado | Evidencia |
 | --- | --- | --- | --- | --- | --- |
 | T-01 | Android unit (`demoDebug`) | `.\gradlew.bat testDemoDebugUnitTest` | Local / CI | Ejecutado localmente | 44 suites / 220 tests, 0 fallos (`app/build/test-results/testDemoDebugUnitTest/`) |
-| T-02 | Android unit (`fullDebug`) | `.\gradlew.bat testFullDebugUnitTest` | Local / CI | Ejecutado localmente | 59 suites / 285 tests, 0 fallos (`app/build/test-results/testFullDebugUnitTest/`) |
+| T-02 | Android unit (`fullDebug`) | `.\gradlew.bat testFullDebugUnitTest` | Local / CI | Ejecutado localmente | 59 suites / 287 tests, 0 fallos (`app/build/test-results/testFullDebugUnitTest/`) |
 | T-03 | UI Compose/Espresso | `.\gradlew.bat connectedDemoDebugAndroidTest` (CI) y `connectedFullDebugAndroidTest` (local) | Dispositivo/emulador API 34 | Pendiente de ejecución | APKs `androidTest` de ambos flavors compilados; sin dispositivo local |
 | T-04 | Estilo y analisis | `.\gradlew.bat ktlintCheck detekt` | Local / CI | Ejecutado localmente | `BUILD SUCCESSFUL` |
-| T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 % (verificación previa); full 80.08 % (15.511/19.370 instrucciones), verificación obligatoria reejecutada el 2026-11-30 |
+| T-05 | Cobertura domain/data | `.\gradlew.bat jacocoDebugUnitTestReport jacocoFullDebugUnitTestReport jacocoTestCoverageVerification jacocoFullDebugUnitTestCoverageVerification` | Local / CI | Ejecutado localmente | demo 83.60 % (verificación previa); full 80.11 % (15.530/19.387 instrucciones), verificación obligatoria reejecutada el 2026-11-30 |
 | T-06 | Build release con R8 | `.\gradlew.bat assembleFullRelease` con keystore de CI | CI (secretos) | Parcial | R8/shrink ejecutados; `app-full-release-unsigned.apk` generado. Firma real pendiente de secretos |
 | T-07 | Dashboard | `npm ci && npm run typecheck && npm run lint && npm run format:check && npm run test -- --run && npm run build` | Local / job `dashboard` | Ejecutado localmente | 54/54 tests, sin `any`, build OK; cobertura informativa 80.52 % statements |
 | T-08 | Edge Functions (Deno) | `deno fmt --check && deno lint && deno test && deno check dashboard/index.ts health/index.ts` | Local / job `backend` | Ejecutado localmente | 98/98 tests, 0 fallos; fmt/lint/check OK (Deno 2.9.6) |
@@ -49,7 +49,7 @@ rompen el build si la cobertura baja del umbral.
 | Modulo | Paquete / ruta | Cobertura minima | Cobertura obtenida | Estado |
 | --- | --- | --- | --- | --- |
 | Android `domain` + `data` (`demoDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 83.60 % (9.699/11.601 instrucciones) | Ejecutado localmente |
-| Android `domain` + `data` (`fullDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 80.08 % (15.511/19.370 instrucciones) | Ejecutado localmente el 2026-11-30 |
+| Android `domain` + `data` (`fullDebug`) | `app/src/main/java/bo/umsa/mikarga/{domain,data}/**` | 80 % | 80.11 % (15.530/19.387 instrucciones) | Ejecutado localmente el 2026-11-30 |
 | Dashboard | `dashboard/src/**` (vitest coverage) | Informativo | 80.52 % statements, 85.32 % branches | Ejecutado localmente |
 | Backend compartido | `backend/supabase/functions/_shared/**` | Informativo | No medido | Sin reporte de cobertura Deno |
 
@@ -376,16 +376,38 @@ Evidencia local del 2026-11-30, usando solo `fullDebug`:
 
 - `ktlintCheck`, `detekt`, `testFullDebugUnitTest`, `assembleFullDebug` y
   `jacocoFullDebugUnitTestCoverageVerification`: **BUILD SUCCESSFUL**.
-- 59 suites / **285 tests**, 0 fallos, 0 errores, 0 omitidos.
-- Cobertura obligatoria `domain` + `data` en `fullDebug`: **80.08 %**
-  (15.511/19.370 instrucciones). Se añadieron pruebas de
-  `RegistrarIncidenciaUseCase` y `GestorTokensPushImpl` para recuperar el
-  umbral después de incorporar las ramas nuevas.
+- 59 suites / **287 tests**, 0 fallos, 0 errores, 0 omitidos.
+- Cobertura obligatoria `domain` + `data` en `fullDebug`: **80.11 %**
+  (15.530/19.387 instrucciones). Se añadieron pruebas de
+  `RegistrarIncidenciaUseCase`, `GestorTokensPushImpl` y del detector de
+  desvíos para mantener el umbral.
 - APK generado: `app/build/outputs/apk/full/debug/app-full-debug.apk`
-  (26.127.205 bytes, 2026-11-30 10:40:12).
+  (26.127.205 bytes, 2026-11-30 11:18:56).
 
 No se ejecutó `demoDebug`. `adb devices` no devolvió dispositivos, por lo que
 la comprobación visual de este cambio específico queda **Pendiente**: al
 conectar `RZ8R90Z44XE` debe instalarse el APK `fullDebug` y verificarse el
 marcador GPS real, la ruta completa en Maps y la ausencia de simulaciones en
 `full`. El panel plegable de `demo` tampoco fue verificado visualmente.
+
+### 6.8 Aviso repetido de ruta recalculada por desvío
+
+El piloto informó avisos continuos con motivo **desvío del vehículo**. Causa:
+`DetectorCambiosRelevantes` devolvía `DESVIO` en cada lectura posterior al
+primero porque `EstadoDeteccion.posicionesFueraRutaConsecutivas` seguía en 2;
+`RastreoGpsService` reutilizaba ese estado y `RegistrarPosicionUseCase`
+recalculaba y notificaba en cada muestra del GPS.
+
+Corrección: `EstadoDeteccion` incorpora `desvioActivo`. El detector emite
+`DESVIO` solo en la transición (dos posiciones consecutivas fuera de ruta) y
+mantiene el aviso bloqueado mientras el vehículo permanezca fuera. El estado se
+libera al volver a estar dentro de los 300 m, permitiendo un episodio nuevo.
+Las incidencias graves y los cambios de carga siguen notificándose de inmediato.
+
+Evidencia `fullDebug` del 2026-11-30: 59 suites / **287 tests**, 0 fallos;
+cobertura **80.11 %**; `ktlintCheck`, `detekt`, `assembleFullDebug` y
+`jacocoFullDebugUnitTestCoverageVerification` **BUILD SUCCESSFUL**. Se añadieron
+pruebas en `MotorRutasTest` y `RutaRemoteUseCasesTest` que verifican un solo
+recalculo y una sola notificación para un desvío continuo, y un nuevo aviso
+después de reingresar a la ruta. Falta la comprobación en el dispositivo al
+conectar `RZ8R90Z44XE`.
