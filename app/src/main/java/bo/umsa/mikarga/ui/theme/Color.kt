@@ -24,6 +24,13 @@ val TurquesaOscuro = Color(0xFF1E5A59)
 val AzulGrisClaro = Color(0xFF9FB3C8)
 val AzulElevado = Color(0xFF2A3858)
 
+// Acento calido para advertencias (pendiente, parcial, capacidad alta)
+val Ambar = Color(0xFFF2A541)
+val AmbarClaro = Color(0xFFFFEBC8)
+val AmbarTexto = Color(0xFF4A2F00)
+val AmbarOscuro = Color(0xFF5A4310)
+val AmbarTextoOscuro = Color(0xFFFFE2A8)
+
 // Error
 val ErrorClaro = Color(0xFFB3261E)
 val ErrorContenedorClaro = Color(0xFFF9DEDC)

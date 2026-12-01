@@ -19,17 +19,7 @@ fun ChipEstado(
     tono: TonoEstado,
     modifier: Modifier = Modifier,
 ) {
-    val esquema = MaterialTheme.colorScheme
-    val (fondo, contenido) =
-        when (tono) {
-            TonoEstado.NEUTRO -> esquema.secondaryContainer to esquema.onSecondaryContainer
-            TonoEstado.INFO -> esquema.primaryContainer to esquema.onPrimaryContainer
-            TonoEstado.EXITO -> esquema.tertiaryContainer to esquema.onTertiaryContainer
-            TonoEstado.ERROR -> esquema.errorContainer to esquema.onErrorContainer
-            TonoEstado.DESTACADO -> esquema.primary to esquema.onPrimary
-            TonoEstado.PELIGRO -> esquema.error to esquema.onError
-            TonoEstado.INACTIVO -> esquema.surfaceVariant to esquema.onSurfaceVariant
-        }
+    val (fondo, contenido) = tono.colores()
     Surface(
         color = fondo,
         contentColor = contenido,

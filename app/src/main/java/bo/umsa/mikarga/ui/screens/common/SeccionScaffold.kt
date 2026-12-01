@@ -16,7 +16,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import bo.umsa.mikarga.R
 
 /** Andamiaje comun de las pantallas de la fase A1. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,16 +27,18 @@ fun SeccionScaffold(
     titulo: String,
     alVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    botonFlotante: (@Composable () -> Unit)? = null,
     contenido: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
+        floatingActionButton = { botonFlotante?.invoke() },
         topBar = {
             TopAppBar(
                 title = { Text(titulo) },
                 navigationIcon = {
                     IconButton(onClick = alVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accion_volver))
                     }
                 },
             )
