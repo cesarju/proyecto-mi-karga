@@ -19,7 +19,7 @@ data class ColoresExtra(
 internal val ColoresExtraClaro =
     ColoresExtra(
         advertencia = Ambar,
-        sobreAdvertencia = AzulNoche,
+        sobreAdvertencia = MarronProfundo,
         advertenciaContenedor = AmbarClaro,
         sobreAdvertenciaContenedor = AmbarTexto,
     )
@@ -27,7 +27,7 @@ internal val ColoresExtraClaro =
 internal val ColoresExtraOscuro =
     ColoresExtra(
         advertencia = Ambar,
-        sobreAdvertencia = AzulNoche,
+        sobreAdvertencia = MarronProfundo,
         advertenciaContenedor = AmbarOscuro,
         sobreAdvertenciaContenedor = AmbarTextoOscuro,
     )

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Paleta MiKarga: azul noche, azul medianoche, azul acero, turquesa, blanco y grises -->
-    <color name="azul_oscuro">#1C2541</color>
-    <color name="blanco">#FFFFFF</color>
-    <color name="fondo_claro">#F4F6F8</color>
-    <color name="fondo_oscuro">#0B132B</color>
-    <color name="superficie_oscura">#1C2541</color>
-    <color name="ic_launcher_background">#1C2541</color>
+    <!-- Paleta MiKarga: marron, oliva, salvia y crema -->
+    <color name="marron">#654D3E</color>
+    <color name="crema">#F5EECD</color>
+    <color name="superficie_clara">#FFFDF2</color>
+    <color name="fondo_oscuro">#1E1712</color>
+    <color name="superficie_oscura">#2A211B</color>
+    <color name="ic_launcher_background">#654D3E</color>
 </resources>

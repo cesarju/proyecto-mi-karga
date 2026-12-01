@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import bo.umsa.mikarga.BuildConfig
 import bo.umsa.mikarga.domain.model.Coordenada
 import bo.umsa.mikarga.domain.model.Ruta
-import bo.umsa.mikarga.ui.theme.AzulAcero
-import bo.umsa.mikarga.ui.theme.AzulMedianoche
-import bo.umsa.mikarga.ui.theme.Turquesa
+import bo.umsa.mikarga.ui.theme.Marron
+import bo.umsa.mikarga.ui.theme.Oliva
+import bo.umsa.mikarga.ui.theme.VerdeHoja
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -90,20 +90,20 @@ fun MapaRuta(
             }
             Polyline(
                 points = ruta.trazado.map { it.aLatLng() },
-                color = AzulMedianoche,
+                color = Marron,
                 width = 6f,
             )
             if (trazadoSiguiente.size > 1) {
                 Polyline(
                     points = trazadoSiguiente.map { it.aLatLng() },
-                    color = Turquesa,
+                    color = VerdeHoja,
                     width = 8f,
                 )
             }
             if (alternativa != null) {
                 Polyline(
                     points = alternativa.trazado.map { it.aLatLng() },
-                    color = AzulAcero,
+                    color = Oliva,
                     width = 6f,
                     pattern = listOf(PatternItem(TIPO_DASH, 20f), PatternItem(TIPO_GAP, 20f)),
                 )
@@ -140,7 +140,7 @@ private fun iconoNumerado(numero: Int): Bitmap {
     val lienzo = Canvas(bitmap)
     val fondo =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = AzulMedianoche.toArgb()
+            color = Marron.toArgb()
         }
     lienzo.drawCircle(tamano / 2f, tamano / 2f, tamano / 2f - 2f, fondo)
     val texto =

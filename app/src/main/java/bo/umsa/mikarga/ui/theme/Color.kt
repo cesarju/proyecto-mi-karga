@@ -2,33 +2,38 @@ package bo.umsa.mikarga.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta MiKarga
-val AzulNoche = Color(0xFF0B132B)
-val AzulMedianoche = Color(0xFF1C2541)
-val AzulAcero = Color(0xFF3A506B)
-val Turquesa = Color(0xFF5BC0BE)
+// Paleta MiKarga: tonos tierra
+val Marron = Color(0xFF654D3E)
+val Oliva = Color(0xFF8D9059)
+val Salvia = Color(0xFFC5C598)
+val Crema = Color(0xFFF5EECD)
 
-// Neutros: blanco y grises
-val Blanco = Color(0xFFFFFFFF)
-val BlancoSuave = Color(0xFFF2F4F7)
-val GrisFondo = Color(0xFFF4F6F8)
-val GrisClaro = Color(0xFFE6E9ED)
-val GrisBorde = Color(0xFFD5D9E0)
-val GrisMedio = Color(0xFF8D96A3)
-val GrisTexto = Color(0xFF5B6573)
-val GrisTextoOscuro = Color(0xFFB8C0CC)
+// Derivados de la paleta (superficies, textos y contenedores)
+val CremaClara = Color(0xFFFFFDF2)
+val CremaOscura = Color(0xFFEDE7C0)
+val MarronProfundo = Color(0xFF2E2018)
+val MarronTexto = Color(0xFF4A382D)
+val MarronGris = Color(0xFF5E5143)
 
-// Derivados de la paleta (tintes para contenedores)
-val TurquesaClaro = Color(0xFFCFEFEE)
-val TurquesaOscuro = Color(0xFF1E5A59)
-val AzulGrisClaro = Color(0xFF9FB3C8)
-val AzulElevado = Color(0xFF2A3858)
+// Exito (verde hoja)
+val VerdeHoja = Color(0xFF5C7F3B)
+val VerdeClaro = Color(0xFFBFD99A)
+val VerdeProfundo = Color(0xFF1F3310)
+
+// Esquema oscuro
+val FondoOscuro = Color(0xFF1E1712)
+val SuperficieOscura = Color(0xFF2A211B)
+val SuperficieVarianteOscura = Color(0xFF3A2E26)
+val MarronElevado = Color(0xFF4A3A2F)
+val VerdeBrillante = Color(0xFFA8CB7A)
+val VerdeOscuro = Color(0xFF3D5224)
+val VerdeTextoOscuro = Color(0xFFD3E4B5)
 
 // Acento calido para advertencias (pendiente, parcial, capacidad alta)
-val Ambar = Color(0xFFF2A541)
-val AmbarClaro = Color(0xFFFFEBC8)
+val Ambar = Color(0xFFD98E2B)
+val AmbarClaro = Color(0xFFF2CF8A)
 val AmbarTexto = Color(0xFF4A2F00)
-val AmbarOscuro = Color(0xFF5A4310)
+val AmbarOscuro = Color(0xFF5A3D10)
 val AmbarTextoOscuro = Color(0xFFFFE2A8)
 
 // Error
