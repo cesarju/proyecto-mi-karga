@@ -100,4 +100,25 @@
     <string name="inicio_sin_pedidos_titulo">Aun no tienes pedidos</string>
     <string name="inicio_sin_pedidos_detalle">Haz tu primer pedido y sigue su estado desde aqui.</string>
     <string name="inicio_hacer_pedido">Hacer un pedido</string>
+    <string name="accion_volver">Volver</string>
+    <string name="accion_reintentar">Reintentar</string>
+    <string name="recorrido_titulo">Recorrido</string>
+    <string name="recorrido_cargando">Cargando tu recorrido</string>
+    <string name="recorrido_sin_carga_titulo">Sin carga asignada</string>
+    <string name="recorrido_sin_carga_detalle">Cuando logistica te asigne una carga podras iniciar tu recorrido.</string>
+    <string name="recorrido_error_titulo">No se pudo cargar tu recorrido</string>
+    <string name="recorrido_error_detalle">Revisa tu conexion e intenta de nuevo.</string>
+    <string name="recorrido_carga_titulo">Carga %1$s</string>
+    <string name="recorrido_resumen">%1$d paradas · %2$s · %3$s</string>
+    <string name="recorrido_iniciar">Iniciar recorrido</string>
+    <string name="recorrido_debe_estar_asignada">La carga debe estar asignada para iniciar el recorrido.</string>
+    <string name="recorrido_proxima_parada">Proxima parada</string>
+    <string name="recorrido_completado">Todas las paradas entregadas</string>
+    <string name="recorrido_distancia_eta">%1$s · ETA %2$s</string>
+    <string name="recorrido_avance">%1$d de %2$d paradas entregadas</string>
+    <string name="recorrido_registrar_entrega">Llegue: registrar entrega</string>
+    <string name="recorrido_abrir_maps">Abrir en Google Maps</string>
+    <string name="recorrido_alternativa_demo">Ruta alternativa disponible (linea punteada). Trafico simulado en el tramo principal.</string>
+    <string name="recorrido_paradas_titulo">Paradas de la ruta</string>
+    <string name="recorrido_parada_eta">ETA acumulado: %1$s</string>
 </resources>

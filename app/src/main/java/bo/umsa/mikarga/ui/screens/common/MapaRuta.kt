@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,7 +35,8 @@ import com.google.maps.android.compose.rememberMarkerState
 /**
  * Mapa de una ruta: planta, paradas numeradas, polyline principal, trazado
  * hacia la siguiente parada y alternativa punteada. Sin clave de Maps muestra
- * el resumen en texto para que la demo siga siendo usable.
+ * el resumen en texto para que la demo siga siendo usable. Con [ocuparTodo] el
+ * mapa llena el espacio disponible (recorrido a pantalla completa).
  */
 @Composable
 fun MapaRuta(
@@ -43,6 +45,7 @@ fun MapaRuta(
     posicionVehiculo: Coordenada? = null,
     trazadoSiguiente: List<Coordenada> = emptyList(),
     alternativa: Ruta? = null,
+    ocuparTodo: Boolean = false,
 ) {
     if (BuildConfig.MAPS_API_KEY.isBlank()) {
         ResumenSinMapa(ruta, modifier)
@@ -58,7 +61,12 @@ fun MapaRuta(
     }
     Column(modifier = modifier) {
         GoogleMap(
-            modifier = Modifier.fillMaxWidth().height(ALTO_MAPA).padding(top = 8.dp),
+            modifier =
+                if (ocuparTodo) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.fillMaxWidth().height(ALTO_MAPA).padding(top = 8.dp)
+                },
             cameraPositionState = estadoCamara,
         ) {
             Marker(

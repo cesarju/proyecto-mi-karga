@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import bo.umsa.mikarga.R
 import bo.umsa.mikarga.domain.model.EstadoCarga
+import bo.umsa.mikarga.domain.model.EstadoParada
 import bo.umsa.mikarga.domain.model.EstadoPedido
 import bo.umsa.mikarga.domain.model.EstadoVehiculo
 import bo.umsa.mikarga.ui.components.ChipEstado
@@ -71,4 +72,19 @@ fun EstadoActivoChip(
         tono = if (activo) TonoEstado.INFO else TonoEstado.INACTIVO,
         modifier = modifier,
     )
+}
+
+/** Chip de color para el estado de una parada de la ruta. */
+@Composable
+fun EstadoParadaChip(
+    estado: EstadoParada,
+    modifier: Modifier = Modifier,
+) {
+    val tono =
+        when (estado) {
+            EstadoParada.PENDIENTE -> TonoEstado.NEUTRO
+            EstadoParada.EN_CURSO -> TonoEstado.INFO
+            EstadoParada.ENTREGADA -> TonoEstado.EXITO
+        }
+    ChipEstado(estado.etiqueta(), tono, modifier)
 }
