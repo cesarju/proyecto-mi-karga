@@ -9,10 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import bo.umsa.mikarga.ui.common.formatearKg
+import bo.umsa.mikarga.ui.components.acento
+import bo.umsa.mikarga.ui.theme.Dimens
 
-/** Peso actual frente a la capacidad del vehiculo, en tiempo real. */
+/** Peso actual frente a la capacidad del vehiculo; el color avisa cuando se acerca al limite. */
 @Composable
 fun BarraProgreso(
     pesoKg: Double,
@@ -28,7 +29,9 @@ fun BarraProgreso(
     Column(modifier = modifier.fillMaxWidth()) {
         LinearProgressIndicator(
             progress = { progreso },
-            modifier = Modifier.fillMaxWidth().height(10.dp).padding(vertical = 2.dp),
+            color = nivelOcupacion(pesoKg, capacidadKg).acento(),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().height(Dimens.S).padding(vertical = Dimens.Xs / 2),
         )
         Text(
             text = "${pesoKg.formatearKg()} / ${capacidadKg.formatearKg()}",

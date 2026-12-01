@@ -3,6 +3,7 @@ package bo.umsa.mikarga.ui.screens.pedidos
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,31 +11,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import bo.umsa.mikarga.R
 import bo.umsa.mikarga.domain.model.EstadoPedido
 import bo.umsa.mikarga.domain.model.Pedido
 import bo.umsa.mikarga.ui.common.EstadoPedidoChip
 import bo.umsa.mikarga.ui.common.formatearFecha
+import bo.umsa.mikarga.ui.common.tono
+import bo.umsa.mikarga.ui.components.CargandoCentrado
+import bo.umsa.mikarga.ui.components.FiltrosChips
+import bo.umsa.mikarga.ui.components.TarjetaLista
 import bo.umsa.mikarga.ui.screens.common.ConfirmarDialogo
 import bo.umsa.mikarga.ui.screens.common.EstadoVacio
 import bo.umsa.mikarga.ui.screens.common.Mensajes
 import bo.umsa.mikarga.ui.screens.common.SeccionScaffold
+import bo.umsa.mikarga.ui.theme.Dimens
 
 /** Pedidos de logistica o historial de la tienda segun `esTienda`. */
 @Composable
@@ -47,50 +53,100 @@ fun PedidosScreen(
     LaunchedEffect(Unit) { viewModel.inicializar(storeId, esTienda) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val visibles = estado.pedidos.filter { estado.filtro == null || it.estado == estado.filtro }
+    val errorEnLinea = !estado.cargando && estado.error != null && estado.pedidos.isEmpty()
 
-    SeccionScaffold(if (esTienda) "Mis pedidos" else "Pedidos", alVolver) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            Mensajes(estado.error, estado.mensaje, viewModel::consumirMensaje)
+    SeccionScaffold(
+        titulo = stringResource(if (esTienda) R.string.pedidos_titulo_tienda else R.string.pedidos_titulo),
+        alVolver = alVolver,
+        botonFlotante =
             if (esTienda) {
-                Button(
-                    onClick = viewModel::abrirCrear,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                ) { Text("Nuevo pedido") }
-            } else {
-                FiltrosPedidos(estado.filtro, viewModel::cambiarFiltro)
-            }
-            if (estado.cargando) {
-                CircularProgressIndicator(modifier = Modifier.padding(24.dp))
-            } else if (visibles.isEmpty()) {
-                EstadoVacio(
-                    titulo = "No hay pedidos",
-                    descripcion = "Los pedidos apareceran aqui cuando la tienda los solicite.",
-                    icono = Icons.Outlined.ReceiptLong,
-                    textoAccion = if (esTienda) "Nuevo pedido" else null,
-                    alAccion = if (esTienda) viewModel::abrirCrear else null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(visibles, key = { it.id }) { pedido ->
-                        PedidoItem(
-                            pedido = pedido,
-                            nombreTienda =
-                                estado.establecimientos.firstOrNull { it.id == pedido.storeId }?.nombre
-                                    ?: "Tienda",
-                            esTienda = esTienda,
-                            alAjustar = { viewModel.abrirAjustar(pedido) },
-                            alAprobar = { viewModel.solicitarAprobacion(pedido) },
-                        )
-                    }
+                {
+                    ExtendedFloatingActionButton(
+                        onClick = viewModel::abrirCrear,
+                        icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                        text = { Text(stringResource(R.string.pedidos_nuevo)) },
+                    )
                 }
+            } else {
+                null
+            },
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            Mensajes(if (errorEnLinea) null else estado.error, estado.mensaje, viewModel::consumirMensaje)
+            if (!esTienda) {
+                FiltrosChips(
+                    opciones = EstadoPedido.entries,
+                    seleccionada = estado.filtro,
+                    etiqueta = { it.etiqueta },
+                    textoTodos = stringResource(R.string.pedidos_filtro_todos),
+                    alCambiar = viewModel::cambiarFiltro,
+                )
             }
+            CuerpoPedidos(estado, visibles, esTienda, errorEnLinea, viewModel)
         }
     }
 
+    PedidosDialogos(estado, viewModel)
+}
+
+@Composable
+private fun CuerpoPedidos(
+    estado: PedidosUiState,
+    visibles: List<Pedido>,
+    esTienda: Boolean,
+    errorEnLinea: Boolean,
+    viewModel: PedidosViewModel,
+) {
+    when {
+        estado.cargando -> CargandoCentrado(stringResource(R.string.lista_cargando))
+
+        errorEnLinea ->
+            EstadoVacio(
+                titulo = stringResource(R.string.pedidos_error_titulo),
+                descripcion = estado.error.orEmpty().ifBlank { stringResource(R.string.lista_error_detalle) },
+                icono = Icons.Outlined.ErrorOutline,
+                textoAccion = stringResource(R.string.accion_reintentar),
+                alAccion = viewModel::cargar,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+        visibles.isEmpty() ->
+            EstadoVacio(
+                titulo = stringResource(R.string.pedidos_vacio_titulo),
+                descripcion = stringResource(R.string.pedidos_vacio_detalle),
+                icono = Icons.Outlined.ReceiptLong,
+                textoAccion = if (esTienda) stringResource(R.string.pedidos_nuevo) else null,
+                alAccion = if (esTienda) viewModel::abrirCrear else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+        else ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(start = Dimens.M, end = Dimens.M, top = Dimens.S, bottom = Dimens.Xxl * 2),
+                verticalArrangement = Arrangement.spacedBy(Dimens.S + Dimens.Xs),
+            ) {
+                items(visibles, key = { it.id }) { pedido ->
+                    PedidoItem(
+                        pedido = pedido,
+                        nombreTienda =
+                            estado.establecimientos.firstOrNull { it.id == pedido.storeId }?.nombre
+                                ?: stringResource(R.string.pedidos_tienda_generica),
+                        esTienda = esTienda,
+                        alAjustar = { viewModel.abrirAjustar(pedido) },
+                        alAprobar = { viewModel.solicitarAprobacion(pedido) },
+                    )
+                }
+            }
+    }
+}
+
+@Composable
+private fun PedidosDialogos(
+    estado: PedidosUiState,
+    viewModel: PedidosViewModel,
+) {
     if (estado.formularioAbierto) {
         PedidoDialog(
             productos = estado.productos.filter { it.activo },
@@ -112,34 +168,12 @@ fun PedidosScreen(
     }
     estado.aprobacionPendiente?.let { pedido ->
         ConfirmarDialogo(
-            titulo = "Aprobar pedido",
-            mensaje = "El pedido ${pedido.id} podra agruparse en una carga.",
+            titulo = stringResource(R.string.pedidos_aprobar_titulo),
+            mensaje = stringResource(R.string.pedidos_aprobar_mensaje, pedido.id),
             alConfirmar = viewModel::confirmarAprobacion,
             alCancelar = viewModel::cancelarAprobacion,
-            textoConfirmar = "Aprobar",
+            textoConfirmar = stringResource(R.string.pedidos_aprobar),
         )
-    }
-}
-
-@Composable
-private fun FiltrosPedidos(
-    filtro: EstadoPedido?,
-    alCambiar: (EstadoPedido?) -> Unit,
-) {
-    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        FilterChip(
-            selected = filtro == null,
-            onClick = { alCambiar(null) },
-            label = { Text("Todos") },
-        )
-        EstadoPedido.entries.forEach { estado ->
-            FilterChip(
-                selected = filtro == estado,
-                onClick = { alCambiar(estado) },
-                label = { Text(estado.etiqueta) },
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
     }
 }
 
@@ -151,35 +185,39 @@ private fun PedidoItem(
     alAjustar: () -> Unit,
     alAprobar: () -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    TarjetaLista(
+        titulo = if (esTienda) stringResource(R.string.pedidos_pedido, pedido.id.take(LAST_ID)) else nombreTienda,
+        subtitulo = stringResource(R.string.pedidos_creado, pedido.creadoEnEpochSegundos.formatearFecha()),
+        tono = pedido.estado.tono(),
+        icono = Icons.Outlined.ReceiptLong,
+        chip = { EstadoPedidoChip(pedido.estado) },
         modifier = Modifier.fillMaxWidth().animateContentSize(),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        pedido.items.take(MAX_ITEMS_VISIBLES).forEach { item ->
+            Text(
+                text = stringResource(R.string.pedidos_item_cantidad, item.nombreProducto, item.cantidad),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        val restantes = pedido.items.size - MAX_ITEMS_VISIBLES
+        if (restantes > 0) {
+            Text(
+                text = stringResource(R.string.pedidos_mas_items, restantes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!esTienda && pedido.estado == EstadoPedido.SOLICITUD) {
             Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.S),
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = if (esTienda) "Pedido ${pedido.id.take(LAST_ID)}" else nombreTienda,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                EstadoPedidoChip(pedido.estado)
-            }
-            Text("Creado: ${pedido.creadoEnEpochSegundos.formatearFecha()}")
-            pedido.items.forEach { item ->
-                Text("${item.nombreProducto} x ${item.cantidad}", style = MaterialTheme.typography.bodySmall)
-            }
-            if (!esTienda && pedido.estado == EstadoPedido.SOLICITUD) {
-                Row(modifier = Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = alAjustar) { Text("Ajustar cantidades") }
-                    TextButton(onClick = alAprobar) { Text("Aprobar") }
-                }
+                TextButton(onClick = alAjustar) { Text(stringResource(R.string.pedidos_ajustar)) }
+                Button(onClick = alAprobar) { Text(stringResource(R.string.pedidos_aprobar)) }
             }
         }
     }
 }
 
 private const val LAST_ID = 8
+private const val MAX_ITEMS_VISIBLES = 3
