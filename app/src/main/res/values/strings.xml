@@ -121,4 +121,6 @@
     <string name="recorrido_alternativa_demo">Ruta alternativa disponible (linea punteada). Trafico simulado en el tramo principal.</string>
     <string name="recorrido_paradas_titulo">Paradas de la ruta</string>
     <string name="recorrido_parada_eta">ETA acumulado: %1$s</string>
+    <string name="nav_mas">Mas</string>
+    <string name="accion_cerrar_sesion">Cerrar sesion</string>
 </resources>

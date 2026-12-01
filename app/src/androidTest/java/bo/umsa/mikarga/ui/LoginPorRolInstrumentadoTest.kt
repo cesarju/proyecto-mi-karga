@@ -2,12 +2,10 @@ package bo.umsa.mikarga.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -76,9 +74,10 @@ class LoginPorRolInstrumentadoTest {
         composeTestRule.onNodeWithText("Ingresar").performClick()
 
         composeTestRule.waitUntilAtLeastOneExists(hasText("Hola, $nombre"))
-        composeTestRule.onNodeWithText("Rol:").assertIsDisplayed()
 
-        composeTestRule.onNodeWithContentDescription("Cerrar sesion").performClick()
+        composeTestRule.onNodeWithText("Mas").performClick()
+        composeTestRule.waitUntilAtLeastOneExists(hasText("Cerrar sesion"))
+        composeTestRule.onNodeWithText("Cerrar sesion").performClick()
         composeTestRule.waitUntilAtLeastOneExists(hasText("Inicia sesion"))
         composeTestRule.onAllNodesWithText(identificador).assertCountEquals(0)
     }

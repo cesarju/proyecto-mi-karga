@@ -1,9 +1,18 @@
 package bo.umsa.mikarga.ui.navigation
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -11,6 +20,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
@@ -92,118 +102,177 @@ private fun AppNavHost(
     val modoTema by temaViewModel.modo.collectAsStateWithLifecycle()
     val sistemaOscuro = isSystemInDarkTheme()
 
-    NavHost(
-        navController = navController,
-        startDestination = Destinos.HOME,
-    ) {
-        composable(Destinos.HOME) {
-            val homeViewModel: HomeViewModel = hiltViewModel()
-            val inicio by homeViewModel.estado.collectAsStateWithLifecycle()
-            LaunchedEffect(sesion.uid) { homeViewModel.cargar(sesion.usuario) }
-            RoleHomeScreen(
-                sesion = sesion,
-                alCerrarSesion = alCerrarSesion,
-                modoOscuro = modoTema.esOscuro(sistemaOscuro),
-                alAlternarTema = { temaViewModel.alternar(sistemaOscuro) },
-                inicio = inicio,
-                alReintentarInicio = { homeViewModel.cargar(sesion.usuario) },
-                alAbrirSeccion = { seccion ->
-                    val ruta = rutaDe(seccion)
-                    if (ruta != null && PermisosRol.tieneSeccion(rol, seccion)) {
-                        navController.navigate(ruta)
-                    }
-                },
-            )
-        }
-        composable(Destinos.USUARIOS_ADMIN) {
-            if (PermisosRol.puedeGestionarUsuarios(rol)) {
-                AdminUsersScreen(
-                    uidActual = sesion.uid,
-                    alVolver = { navController.popBackStack() },
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val rutaActual = entradaActual?.destination?.route
+    val inferiores = remember(rol) { PermisosRol.seccionesInferiores(rol) }
+    val seleccionada = inferiores.firstOrNull { rutaBarra(it) == rutaActual }
+    var mostrarMas by rememberSaveable { mutableStateOf(false) }
+
+    val irASeccion: (SeccionMenu) -> Unit = { seccion ->
+        val ruta = rutaBarra(seccion)
+        if (ruta != null && PermisosRol.tieneSeccion(rol, seccion)) {
+            navController.navigate(ruta) {
+                launchSingleTop = true
+                if (seccion in inferiores) {
+                    popUpTo(Destinos.HOME) { saveState = true }
+                    restoreState = true
+                }
             }
         }
-        composable(Destinos.TIENDAS) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.TIENDAS)) {
-                EstablecimientosScreen(
-                    alVolver = { navController.popBackStack() },
-                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.TIENDAS),
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(Destinos.PRODUCTOS) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.PRODUCTOS)) {
-                ProductosScreen(
-                    alVolver = { navController.popBackStack() },
-                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.PRODUCTOS),
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(Destinos.VEHICULOS) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.VEHICULOS)) {
-                VehiculosScreen(
-                    alVolver = { navController.popBackStack() },
-                    puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.VEHICULOS),
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(Destinos.PEDIDOS) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.PEDIDOS)) {
-                PedidosScreen(
-                    alVolver = { navController.popBackStack() },
-                    storeId = null,
-                    esTienda = false,
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(Destinos.CARGAS) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.CARGAS)) {
-                CargasScreen(alVolver = { navController.popBackStack() })
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(Destinos.MIS_PEDIDOS) {
-            val storeId = sesion.usuario.storeId
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.MIS_PEDIDOS) && storeId != null) {
-                PedidosScreen(
-                    alVolver = { navController.popBackStack() },
-                    storeId = storeId,
-                    esTienda = true,
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        composable(
-            route = Destinos.MI_CARGA,
-            deepLinks =
-                listOf(
-                    navDeepLink { uriPattern = "mikarga://notificacion/CARGA/{entidadId}" },
-                ),
-        ) {
-            if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_CARGA)) {
-                MiCargaScreen(
-                    conductorId = sesion.uid,
-                    alVolver = { navController.popBackStack() },
-                )
-            } else {
-                VolverSiNoAutorizado(navController)
-            }
-        }
-        a2Destinations(navController, sesion, rol)
-        a3Destinations(navController, sesion, rol)
     }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (seleccionada != null) {
+                BarraInferior(
+                    secciones = inferiores,
+                    seleccionada = seleccionada,
+                    alSeleccionar = irASeccion,
+                    alAbrirMas = { mostrarMas = true },
+                )
+            }
+        },
+    ) { padding ->
+        NavHost(
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            navController = navController,
+            startDestination = Destinos.HOME,
+        ) {
+            rutasApp(sesion, navController, irASeccion, modoTema.esOscuro(sistemaOscuro)) {
+                temaViewModel.alternar(sistemaOscuro)
+            }
+        }
+    }
+    if (mostrarMas) {
+        HojaMas(
+            usuario = sesion.usuario,
+            secciones = PermisosRol.seccionesMas(rol).filter { rutaBarra(it) != null },
+            modoOscuro = modoTema.esOscuro(sistemaOscuro),
+            alElegirSeccion = {
+                mostrarMas = false
+                irASeccion(it)
+            },
+            alAlternarTema = { temaViewModel.alternar(sistemaOscuro) },
+            alCerrarSesion = {
+                mostrarMas = false
+                alCerrarSesion()
+            },
+            alCerrar = { mostrarMas = false },
+        )
+    }
+}
+
+@Suppress("LongMethod")
+private fun NavGraphBuilder.rutasApp(
+    sesion: Sesion,
+    navController: NavController,
+    irASeccion: (SeccionMenu) -> Unit,
+    modoOscuro: Boolean,
+    alAlternarTema: () -> Unit,
+) {
+    val rol = sesion.usuario.rol
+    composable(Destinos.HOME) {
+        val homeViewModel: HomeViewModel = hiltViewModel()
+        val inicio by homeViewModel.estado.collectAsStateWithLifecycle()
+        LaunchedEffect(sesion.uid) { homeViewModel.cargar(sesion.usuario) }
+        RoleHomeScreen(
+            sesion = sesion,
+            modoOscuro = modoOscuro,
+            alAlternarTema = alAlternarTema,
+            inicio = inicio,
+            alReintentarInicio = { homeViewModel.cargar(sesion.usuario) },
+            alAbrirSeccion = irASeccion,
+        )
+    }
+    composable(Destinos.USUARIOS_ADMIN) {
+        if (PermisosRol.puedeGestionarUsuarios(rol)) {
+            AdminUsersScreen(
+                uidActual = sesion.uid,
+                alVolver = { navController.popBackStack() },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.TIENDAS) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.TIENDAS)) {
+            EstablecimientosScreen(
+                alVolver = { navController.popBackStack() },
+                puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.TIENDAS),
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.PRODUCTOS) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.PRODUCTOS)) {
+            ProductosScreen(
+                alVolver = { navController.popBackStack() },
+                puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.PRODUCTOS),
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.VEHICULOS) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.VEHICULOS)) {
+            VehiculosScreen(
+                alVolver = { navController.popBackStack() },
+                puedeGestionar = PermisosRol.puedeGestionar(rol, SeccionMenu.VEHICULOS),
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.PEDIDOS) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.PEDIDOS)) {
+            PedidosScreen(
+                alVolver = { navController.popBackStack() },
+                storeId = null,
+                esTienda = false,
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.CARGAS) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.CARGAS)) {
+            CargasScreen(alVolver = { navController.popBackStack() })
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(Destinos.MIS_PEDIDOS) {
+        val storeId = sesion.usuario.storeId
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.MIS_PEDIDOS) && storeId != null) {
+            PedidosScreen(
+                alVolver = { navController.popBackStack() },
+                storeId = storeId,
+                esTienda = true,
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    composable(
+        route = Destinos.MI_CARGA,
+        deepLinks =
+            listOf(
+                navDeepLink { uriPattern = "mikarga://notificacion/CARGA/{entidadId}" },
+            ),
+    ) {
+        if (PermisosRol.tieneSeccion(rol, SeccionMenu.MI_CARGA)) {
+            MiCargaScreen(
+                conductorId = sesion.uid,
+                alVolver = { navController.popBackStack() },
+            )
+        } else {
+            VolverSiNoAutorizado(navController)
+        }
+    }
+    a2Destinations(navController, sesion, rol)
+    a3Destinations(navController, sesion, rol)
 }
 
 /** Destinos incorporados en la fase A2, agrupados para mantener el grafo legible. */
@@ -369,7 +438,8 @@ private val RUTAS_SECCIONES =
         SeccionMenu.REPORTES to Destinos.REPORTES,
     )
 
-private fun rutaDe(seccion: SeccionMenu): String? = RUTAS_SECCIONES[seccion]
+/** Ruta de una seccion de la barra inferior; el inicio es la ruta HOME. */
+private fun rutaBarra(seccion: SeccionMenu): String? = if (seccion == SeccionMenu.INICIO) Destinos.HOME else RUTAS_SECCIONES[seccion]
 
 /** Defensa en profundidad: un rol sin permiso vuelve al inicio. */
 @Composable
