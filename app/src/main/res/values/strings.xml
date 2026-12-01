@@ -78,4 +78,26 @@
     <string name="tema_cambiar_a_claro">Cambiar a tema claro</string>
     <string name="estado_activo">Activo</string>
     <string name="estado_inactivo">Inactivo</string>
+    <string name="inicio_cargando">Cargando tu inicio</string>
+    <string name="inicio_error_titulo">No se pudo cargar el inicio</string>
+    <string name="inicio_error_detalle">Revisa tu conexion e intenta de nuevo.</string>
+    <string name="inicio_reintentar">Reintentar</string>
+    <string name="inicio_carga_titulo">Mi carga de hoy</string>
+    <string name="inicio_carga_vacia_titulo">Sin carga asignada</string>
+    <string name="inicio_carga_vacia_detalle">Cuando logistica te asigne una carga aparecera aqui.</string>
+    <string name="inicio_paradas_avance">%1$d de %2$d paradas entregadas</string>
+    <string name="inicio_siguiente_parada">Siguiente: %1$s</string>
+    <string name="inicio_iniciar_recorrido">Iniciar recorrido</string>
+    <string name="inicio_continuar_recorrido">Continuar recorrido</string>
+    <string name="inicio_ver_mi_carga">Ver mi carga</string>
+    <string name="inicio_pedidos_por_aprobar">Pedidos por aprobar</string>
+    <string name="inicio_cargas_activas">Cargas activas</string>
+    <string name="inicio_rutas_en_curso">Rutas en curso</string>
+    <string name="inicio_ultimo_pedido">Ultimo pedido</string>
+    <string name="inicio_pedido_detalle">%1$d productos · %2$s</string>
+    <string name="inicio_pedidos_en_curso">Pedidos en curso</string>
+    <string name="inicio_por_confirmar">Por confirmar recepcion</string>
+    <string name="inicio_sin_pedidos_titulo">Aun no tienes pedidos</string>
+    <string name="inicio_sin_pedidos_detalle">Haz tu primer pedido y sigue su estado desde aqui.</string>
+    <string name="inicio_hacer_pedido">Hacer un pedido</string>
 </resources>

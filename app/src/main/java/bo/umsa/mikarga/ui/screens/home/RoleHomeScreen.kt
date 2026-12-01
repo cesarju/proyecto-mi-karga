@@ -85,6 +85,8 @@ fun RoleHomeScreen(
     alAbrirSeccion: (SeccionMenu) -> Unit,
     modoOscuro: Boolean = false,
     alAlternarTema: () -> Unit = {},
+    inicio: InicioUiState = InicioUiState(),
+    alReintentarInicio: () -> Unit = {},
 ) {
     val secciones = remember(sesion.usuario.rol) { PermisosRol.secciones(sesion.usuario.rol) }
     var seleccionNombre by rememberSaveable { mutableStateOf(SeccionMenu.INICIO.name) }
@@ -165,7 +167,13 @@ fun RoleHomeScreen(
             },
         ) { padding ->
             if (seleccion == SeccionMenu.INICIO) {
-                InicioPanel(sesion, Modifier.padding(padding))
+                InicioPanel(
+                    usuario = sesion.usuario,
+                    estado = inicio,
+                    alReintentar = alReintentarInicio,
+                    alAbrirSeccion = alAbrirSeccion,
+                    modifier = Modifier.padding(padding),
+                )
             } else {
                 SectionPlaceholder(titulo = seleccion.titulo, modifier = Modifier.padding(padding))
             }
@@ -198,59 +206,6 @@ private fun DrawerHeader(usuario: Usuario) {
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
-    }
-}
-
-@Composable
-private fun InicioPanel(
-    sesion: Sesion,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = "Hola, ${sesion.usuario.nombre}",
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(
-                text = "Rol: ",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = sesion.usuario.rol.etiqueta(),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = sesion.usuario.rol.tituloPanel(),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = sesion.usuario.rol.descripcionPanel(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-        Text(
-            text = "Selecciona una seccion del menu. Solo veras las opciones permitidas para tu rol.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

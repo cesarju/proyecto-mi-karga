@@ -25,6 +25,7 @@ import bo.umsa.mikarga.ui.screens.entregas.EntregaScreen
 import bo.umsa.mikarga.ui.screens.establecimientos.EstablecimientosScreen
 import bo.umsa.mikarga.ui.screens.forgot.ForgotPasswordScreen
 import bo.umsa.mikarga.ui.screens.historial.HistorialEntregasScreen
+import bo.umsa.mikarga.ui.screens.home.HomeViewModel
 import bo.umsa.mikarga.ui.screens.home.RoleHomeScreen
 import bo.umsa.mikarga.ui.screens.incidencias.IncidenciasScreen
 import bo.umsa.mikarga.ui.screens.login.LoginScreen
@@ -96,11 +97,16 @@ private fun AppNavHost(
         startDestination = Destinos.HOME,
     ) {
         composable(Destinos.HOME) {
+            val homeViewModel: HomeViewModel = hiltViewModel()
+            val inicio by homeViewModel.estado.collectAsStateWithLifecycle()
+            LaunchedEffect(sesion.uid) { homeViewModel.cargar(sesion.usuario) }
             RoleHomeScreen(
                 sesion = sesion,
                 alCerrarSesion = alCerrarSesion,
                 modoOscuro = modoTema.esOscuro(sistemaOscuro),
                 alAlternarTema = { temaViewModel.alternar(sistemaOscuro) },
+                inicio = inicio,
+                alReintentarInicio = { homeViewModel.cargar(sesion.usuario) },
                 alAbrirSeccion = { seccion ->
                     val ruta = rutaDe(seccion)
                     if (ruta != null && PermisosRol.tieneSeccion(rol, seccion)) {
