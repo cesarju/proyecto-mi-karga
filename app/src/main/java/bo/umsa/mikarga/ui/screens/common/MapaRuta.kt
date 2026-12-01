@@ -12,10 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import bo.umsa.mikarga.BuildConfig
 import bo.umsa.mikarga.domain.model.Coordenada
 import bo.umsa.mikarga.domain.model.Ruta
+import bo.umsa.mikarga.ui.theme.AzulAcero
+import bo.umsa.mikarga.ui.theme.AzulMedianoche
+import bo.umsa.mikarga.ui.theme.Turquesa
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -78,26 +82,20 @@ fun MapaRuta(
             }
             Polyline(
                 points = ruta.trazado.map { it.aLatLng() },
-                color =
-                    androidx.compose.ui.graphics
-                        .Color(0xFF2F5597),
+                color = AzulMedianoche,
                 width = 6f,
             )
             if (trazadoSiguiente.size > 1) {
                 Polyline(
                     points = trazadoSiguiente.map { it.aLatLng() },
-                    color =
-                        androidx.compose.ui.graphics
-                            .Color(0xFF00897B),
+                    color = Turquesa,
                     width = 8f,
                 )
             }
             if (alternativa != null) {
                 Polyline(
                     points = alternativa.trazado.map { it.aLatLng() },
-                    color =
-                        androidx.compose.ui.graphics
-                            .Color(0xFFE65100),
+                    color = AzulAcero,
                     width = 6f,
                     pattern = listOf(PatternItem(TIPO_DASH, 20f), PatternItem(TIPO_GAP, 20f)),
                 )
@@ -134,7 +132,7 @@ private fun iconoNumerado(numero: Int): Bitmap {
     val lienzo = Canvas(bitmap)
     val fondo =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#2F5597")
+            color = AzulMedianoche.toArgb()
         }
     lienzo.drawCircle(tamano / 2f, tamano / 2f, tamano / 2f - 2f, fondo)
     val texto =

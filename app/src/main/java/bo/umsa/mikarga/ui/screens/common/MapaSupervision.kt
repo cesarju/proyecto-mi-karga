@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import bo.umsa.mikarga.BuildConfig
 import bo.umsa.mikarga.domain.model.Coordenada
 import bo.umsa.mikarga.ui.screens.supervision.ConductorSupervision
+import bo.umsa.mikarga.ui.theme.AzulMedianoche
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -61,9 +62,7 @@ fun MapaSupervision(
         conductores.forEach { conductor ->
             Polyline(
                 points = conductor.ruta.trazado.map { it.aLatLng() },
-                color =
-                    androidx.compose.ui.graphics
-                        .Color(0xFF2F5597),
+                color = AzulMedianoche,
                 width = 4f,
             )
             Marker(

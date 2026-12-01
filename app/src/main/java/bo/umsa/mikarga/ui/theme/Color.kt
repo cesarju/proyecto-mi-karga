@@ -2,48 +2,32 @@ package bo.umsa.mikarga.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta corporativa MiKarga: azul vivo como acento sobre neutros suaves.
+// Paleta MiKarga
+val AzulNoche = Color(0xFF0B132B)
+val AzulMedianoche = Color(0xFF1C2541)
+val AzulAcero = Color(0xFF3A506B)
+val Turquesa = Color(0xFF5BC0BE)
 
-// Esquema claro
-val AzulPrimario = Color(0xFF2F5597)
-val AzulSobrePrimario = Color(0xFFFFFFFF)
-val AzulContenedor = Color(0xFFDCE6F8)
-val AzulSobreContenedor = Color(0xFF0F2A55)
-val SecundarioClaro = Color(0xFF565F71)
-val SecundarioContenedorClaro = Color(0xFFDAE2F9)
-val SecundarioSobreContenedorClaro = Color(0xFF131C2B)
-val TerciarioClaro = Color(0xFF00794F)
-val TerciarioContenedorClaro = Color(0xFFC4F0DA)
-val TerciarioSobreContenedorClaro = Color(0xFF002114)
-val FondoClaro = Color(0xFFF5F7FB)
-val SuperficieClaro = Color(0xFFFFFFFF)
-val SuperficieVarianteClaro = Color(0xFFE9EDF5)
-val TextoClaro = Color(0xFF1A1C1E)
-val TextoVarianteClaro = Color(0xFF5A6270)
-val BordeClaro = Color(0xFF8A93A3)
-val BordeVarianteClaro = Color(0xFFD5DAE4)
+// Neutros: blanco y grises
+val Blanco = Color(0xFFFFFFFF)
+val BlancoSuave = Color(0xFFF2F4F7)
+val GrisFondo = Color(0xFFF4F6F8)
+val GrisClaro = Color(0xFFE6E9ED)
+val GrisBorde = Color(0xFFD5D9E0)
+val GrisMedio = Color(0xFF8D96A3)
+val GrisTexto = Color(0xFF5B6573)
+val GrisTextoOscuro = Color(0xFFB8C0CC)
+
+// Derivados de la paleta (tintes para contenedores)
+val TurquesaClaro = Color(0xFFCFEFEE)
+val TurquesaOscuro = Color(0xFF1E5A59)
+val AzulGrisClaro = Color(0xFF9FB3C8)
+val AzulElevado = Color(0xFF2A3858)
+
+// Error
 val ErrorClaro = Color(0xFFB3261E)
 val ErrorContenedorClaro = Color(0xFFF9DEDC)
 val ErrorSobreContenedorClaro = Color(0xFF410E0B)
-
-// Esquema oscuro
-val PrimarioOscuro = Color(0xFFAFC6FF)
-val SobrePrimarioOscuro = Color(0xFF0F2A55)
-val ContenedorPrimarioOscuro = Color(0xFF244178)
-val SobreContenedorPrimarioOscuro = Color(0xFFDCE6F8)
-val SecundarioOscuro = Color(0xFFBEC6DC)
-val SecundarioContenedorOscuro = Color(0xFF3E4759)
-val SecundarioSobreContenedorOscuro = Color(0xFFDAE2F9)
-val TerciarioOscuro = Color(0xFF7FD9AE)
-val TerciarioContenedorOscuro = Color(0xFF005237)
-val TerciarioSobreContenedorOscuro = Color(0xFFC4F0DA)
-val FondoOscuro = Color(0xFF101418)
-val SuperficieOscuro = Color(0xFF1A1F24)
-val SuperficieVarianteOscuro = Color(0xFF2A3038)
-val TextoOscuroTema = Color(0xFFE3E6EB)
-val TextoVarianteOscuro = Color(0xFFB4BBC8)
-val BordeOscuro = Color(0xFF8A93A3)
-val BordeVarianteOscuro = Color(0xFF3B424C)
 val ErrorOscuro = Color(0xFFF2B8B5)
 val ErrorSobreOscuro = Color(0xFF601410)
 val ErrorContenedorOscuro = Color(0xFF8C1D18)
