@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -78,10 +79,11 @@ class ConfirmarEntregaInstrumentadoTest {
 
         composeTestRule.waitUntilAtLeastOneExists(hasText("Nombre del receptor"))
         composeTestRule.onNode(hasText("Completa") and hasClickAction()).performClick()
-        // El pedido sembrado tiene dos productos: cuatro campos de cantidad y luego el receptor.
-        composeTestRule.onAllNodes(hasSetTextAction())[4].performTextInput("Ana Perez")
-        composeTestRule.onNodeWithText("Usar imagen de ejemplo").performClick()
-        composeTestRule.onNode(hasText("Registrar entrega") and hasClickAction()).performClick()
+        composeTestRule
+            .onNode(hasSetTextAction() and hasText("Nombre del receptor"))
+            .performTextInput("Ana Perez")
+        composeTestRule.onNodeWithText("Usar imagen de ejemplo").performScrollTo().performClick()
+        composeTestRule.onNode(hasText("Confirmar entrega") and hasClickAction()).performClick()
 
         composeTestRule.waitUntil(timeoutMillis = 10_000) { terminado.get() }
         assertTrue(terminado.get())

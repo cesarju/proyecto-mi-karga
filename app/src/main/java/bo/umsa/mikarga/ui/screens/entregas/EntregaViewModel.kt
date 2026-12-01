@@ -50,7 +50,11 @@ data class EntregaUiState(
     val incidenciaDescripcion: String = "",
     val guardando: Boolean = false,
     val registrado: Boolean = false,
-)
+) {
+    /** Hace falta el resultado y quien recibe; no se confirma dos veces mientras guarda. */
+    val puedeConfirmar: Boolean
+        get() = !guardando && resultado != null && nombreReceptor.isNotBlank()
+}
 
 /** Prepara la solicitud y delega las reglas y transiciones en el dominio. */
 @HiltViewModel

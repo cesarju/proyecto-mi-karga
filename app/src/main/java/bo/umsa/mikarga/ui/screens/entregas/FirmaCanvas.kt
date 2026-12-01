@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +25,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import bo.umsa.mikarga.R
+import bo.umsa.mikarga.ui.theme.Dimens
 
 /**
  * Lienzo simple de firma. Los trazos se guardan como listas de [Offset] y la
@@ -40,6 +43,7 @@ fun FirmaCanvas(
     alLimpiar: () -> Unit = {},
 ) {
     var trazosLocales by remember { mutableStateOf(trazos) }
+    val descripcionZona = stringResource(R.string.entrega_firma_zona)
     LaunchedEffect(trazos) { trazosLocales = trazos }
 
     Column(modifier = modifier) {
@@ -48,10 +52,11 @@ fun FirmaCanvas(
                 Modifier
                     .fillMaxWidth()
                     .height(ALTURA_FIRMA)
+                    .semantics { contentDescription = descripcionZona }
                     .border(
-                        width = 1.dp,
+                        width = Dimens.Borde,
                         color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                     ).pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { inicio ->
@@ -74,7 +79,7 @@ fun FirmaCanvas(
             val colorTrazos = MaterialTheme.colorScheme.onSurface
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val color = colorTrazos
-                val grosor = GROSOR_TRAZO.dp.toPx()
+                val grosor = Dimens.Xs.toPx()
                 trazosLocales.forEach { trazo ->
                     if (trazo.isNotEmpty()) {
                         if (trazo.size == UNO) {
@@ -101,7 +106,7 @@ fun FirmaCanvas(
             }
             if (trazosLocales.isEmpty() || trazosLocales.all { it.isEmpty() }) {
                 Text(
-                    text = "Firma aquí",
+                    text = stringResource(R.string.entrega_firma_aqui),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center),
@@ -111,11 +116,11 @@ fun FirmaCanvas(
         TextButton(
             onClick = alLimpiar,
             modifier = Modifier.align(Alignment.End),
-        ) { Text("Limpiar") }
+        ) { Text(stringResource(R.string.entrega_firma_limpiar)) }
     }
 }
 
-private val ALTURA_FIRMA = 160.dp
-private const val GROSOR_TRAZO = 3
+private val ALTURA_FIRMA = Dimens.Xl * ALTURA_EN_MODULOS
+private const val ALTURA_EN_MODULOS = 5
 private const val UNO = 1
 private const val DOS = 2
