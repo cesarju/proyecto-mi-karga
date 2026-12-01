@@ -28,11 +28,13 @@ fun SeccionScaffold(
     alVolver: () -> Unit,
     modifier: Modifier = Modifier,
     botonFlotante: (@Composable () -> Unit)? = null,
+    barraInferior: (@Composable () -> Unit)? = null,
     contenido: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
         floatingActionButton = { botonFlotante?.invoke() },
+        bottomBar = { barraInferior?.invoke() },
         topBar = {
             TopAppBar(
                 title = { Text(titulo) },
