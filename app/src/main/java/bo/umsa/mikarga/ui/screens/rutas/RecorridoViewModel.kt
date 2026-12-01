@@ -152,6 +152,12 @@ class RecorridoViewModel
             }
         }
 
+        /** Repite la carga inicial tras un error (la UI ofrece el boton Reintentar). */
+        fun reintentar() {
+            _estado.update { it.copy(inicializado = false, error = null) }
+            inicializar(_estado.value.conductorId)
+        }
+
         /**
          * Verificacion previa al inicio. En demo se llama sin argumentos (todo simulado);
          * en full la pantalla pasa el estado real de permisos y GPS.

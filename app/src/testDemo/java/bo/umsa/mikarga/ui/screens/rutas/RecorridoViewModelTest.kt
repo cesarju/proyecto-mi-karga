@@ -4,8 +4,10 @@ import bo.umsa.mikarga.A2Fixtures
 import bo.umsa.mikarga.A2Fixtures.motor
 import bo.umsa.mikarga.MainDispatcherRule
 import bo.umsa.mikarga.domain.model.Carga
+import bo.umsa.mikarga.domain.model.CodigoError
 import bo.umsa.mikarga.domain.model.Coordenada
 import bo.umsa.mikarga.domain.model.DeteccionCambio
+import bo.umsa.mikarga.domain.model.ErrorDominio
 import bo.umsa.mikarga.domain.model.EstadoCarga
 import bo.umsa.mikarga.domain.model.EstadoDeteccion
 import bo.umsa.mikarga.domain.model.EstadoParada
@@ -41,6 +43,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -144,6 +147,25 @@ class RecorridoViewModelTest {
             assertFalse(viewModel.estado.value.enRecorrido)
             assertNotNull(viewModel.uriRutaCompleta())
             assertEquals("https://maps.test/ruta-completa", viewModel.uriRutaCompleta())
+        }
+
+    @Test
+    fun `reintentar vuelve a cargar tras un error de dominio`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            coEvery { miCarga(conductorId) } throws ErrorDominio(CodigoError.VALIDACION, "Sin conexion")
+            val viewModel = crearViewModel()
+            viewModel.inicializar(conductorId)
+            runCurrent()
+
+            assertEquals("Sin conexion", viewModel.estado.value.error)
+            assertNull(viewModel.estado.value.carga)
+
+            prepararCarga()
+            viewModel.reintentar()
+            runCurrent()
+
+            assertNull(viewModel.estado.value.error)
+            assertTrue(viewModel.estado.value.puedeIniciar)
         }
 
     @Test
