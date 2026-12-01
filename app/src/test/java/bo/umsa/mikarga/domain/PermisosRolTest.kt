@@ -83,4 +83,38 @@ class PermisosRolTest {
             assertEquals(SeccionMenu.INICIO, secciones.first())
         }
     }
+
+    @Test
+    fun `la barra inferior tiene 4 destinos que el rol realmente puede ver y empieza en inicio`() {
+        Rol.entries.forEach { rol ->
+            val inferiores = PermisosRol.seccionesInferiores(rol)
+
+            assertEquals(4, inferiores.size)
+            assertEquals(SeccionMenu.INICIO, inferiores.first())
+            assertEquals(inferiores.distinct(), inferiores)
+            assertTrue(PermisosRol.secciones(rol).containsAll(inferiores))
+        }
+    }
+
+    @Test
+    fun `mas contiene el resto de secciones sin repetir las de la barra`() {
+        Rol.entries.forEach { rol ->
+            val inferiores = PermisosRol.seccionesInferiores(rol)
+            val mas = PermisosRol.seccionesMas(rol)
+
+            assertTrue(mas.none { it in inferiores })
+            assertEquals(PermisosRol.secciones(rol).toSet(), (inferiores + mas).toSet())
+        }
+    }
+
+    @Test
+    fun `el conductor lleva su carga y su ruta en la barra y la tienda no tiene secciones extra`() {
+        assertEquals(
+            listOf(SeccionMenu.INICIO, SeccionMenu.MI_CARGA, SeccionMenu.MI_RUTA, SeccionMenu.INCIDENCIAS),
+            PermisosRol.seccionesInferiores(Rol.DRIVER),
+        )
+        assertTrue(PermisosRol.seccionesMas(Rol.STORE).isEmpty())
+        assertTrue(SeccionMenu.USUARIOS in PermisosRol.seccionesMas(Rol.ADMIN))
+        assertFalse(SeccionMenu.USUARIOS in PermisosRol.seccionesMas(Rol.LOGISTICS))
+    }
 }

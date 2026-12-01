@@ -1,6 +1,6 @@
 package bo.umsa.mikarga.domain.model
 
-/** Secciones del menu lateral disponibles en la aplicacion. */
+/** Secciones de la aplicacion (barra inferior y menu "Mas"). */
 enum class SeccionMenu(
     val titulo: String,
 ) {
@@ -88,6 +88,37 @@ object PermisosRol {
                     SeccionMenu.NOTIFICACIONES,
                 )
         }
+
+    /** Destinos fijos de la barra inferior (sin contar "Mas"), en orden de aparicion. */
+    fun seccionesInferiores(rol: Rol): List<SeccionMenu> =
+        when (rol) {
+            Rol.ADMIN, Rol.LOGISTICS ->
+                listOf(
+                    SeccionMenu.INICIO,
+                    SeccionMenu.PEDIDOS,
+                    SeccionMenu.CARGAS,
+                    SeccionMenu.SUPERVISION,
+                )
+
+            Rol.DRIVER ->
+                listOf(
+                    SeccionMenu.INICIO,
+                    SeccionMenu.MI_CARGA,
+                    SeccionMenu.MI_RUTA,
+                    SeccionMenu.INCIDENCIAS,
+                )
+
+            Rol.STORE ->
+                listOf(
+                    SeccionMenu.INICIO,
+                    SeccionMenu.MIS_PEDIDOS,
+                    SeccionMenu.MIS_ENTREGAS,
+                    SeccionMenu.NOTIFICACIONES,
+                )
+        }
+
+    /** Secciones permitidas que no caben en la barra inferior y viven en "Mas". */
+    fun seccionesMas(rol: Rol): List<SeccionMenu> = secciones(rol) - seccionesInferiores(rol).toSet()
 
     /** El unico rol que puede abrir la gestion de usuarios. */
     fun puedeGestionarUsuarios(rol: Rol): Boolean = rol == Rol.ADMIN
