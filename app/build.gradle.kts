@@ -84,6 +84,14 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.firebase.crashlytics")
 }
 
+// Los SDK de Firebase solo se incluyen en el flavor full. El flavor demo usa el
+// paquete sin sufijo, que no existe en google-services.json, asi que no lo procesa.
+tasks.configureEach {
+    if (name.startsWith("process") && name.contains("Demo") && name.endsWith("GoogleServices")) {
+        enabled = false
+    }
+}
+
 android {
     namespace = "bo.umsa.mikarga"
     compileSdk = 36
